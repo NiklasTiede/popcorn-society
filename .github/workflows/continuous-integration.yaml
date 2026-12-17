@@ -146,6 +146,7 @@ jobs:
         env:
           ADE_BROWSER_PORT: '13104'
           ADE_PREVIEW: '1'
+          ADE_STRICT_BROWSER: '1'
         run: yarn playwright test e2e/movie-search.spec.ts --grep "opens a movie detail page" --workers=1
 
       - name: Build frontend runtime image

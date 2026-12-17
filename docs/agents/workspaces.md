@@ -59,3 +59,31 @@ for interactive inspection. Prefer a targeted snapshot or one failure trace over
 Use Context7 for library documentation per AGENTS.md. Use the GitHub connector for
 review context when CLI access is unavailable. Keep account tokens and machine-specific
 MCP configuration outside the repository.
+
+## Chrome and React diagnostics
+
+Install once per developer machine with
+`npm install --global chrome-devtools-mcp@1.17.0 react-doctor@0.9.23`.
+The Chrome package supplies the CLI. It starts an isolated temporary daemon for each
+profile, without registering an MCP server. Run `make doctor` to check the binaries.
+
+- `make react-doctor` scans the frontend in advisory mode. Scoring, telemetry and
+  dependency reputation checks are disabled. Inspect `.dev/react-doctor.json` for the
+  full baseline. For changed files use `react-doctor frontend --scope changed --base
+  origin/master --include-untracked --no-telemetry --no-supply-chain --blocking none`.
+- `make browser-check` runs the default movie search in Google Chrome. It fails on
+  unhandled exceptions, application console errors, HTTP 5xx and failed requests
+  except cancelled loads. HTTP error messages from Chrome are handled by the
+  network listener so expected anonymous 401s are allowed. Set JOURNEY to another
+  standard spec only if it does not deliberately simulate failures.
+- Standard E2E specs import test from `./browser-test`. Regular `make verify-journey`
+  records issues without enforcing strict mode. Each run replaces frontend/test-results.
+  Keep local diagnostics, screenshots and traces private.
+- `make browser-profile` starts a temporary Vite fixture server and profiles one reload
+  of the Nightcrawler search. Run it separately from browser tests in the same tree.
+  Consult `.dev/performance/summary.json` first, then insights.md or trace.json.gz.
+  React spans use development-only User Timing annotations. Nested measurements
+  overlap. Compare repeated runs under similar conditions. These are local developer
+  measurements, not production web vitals.
+- `make diagnose` reads the latest saved results without starting browsers or scans.
+  Reports can originate from different runs.

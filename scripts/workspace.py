@@ -27,8 +27,11 @@ def run(*args, cwd=ROOT):
 def available(port):
     for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
         with socket.socket(family) as sock:
+            # Match Vite's reuse of recently closed connections during repeated profiles.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 sock.bind((address, port))
+                sock.listen()
             except OSError:
                 return False
     return True
@@ -88,6 +91,8 @@ def doctor():
         ).returncode
         == 0
     )
+    for tool in ("react-doctor", "chrome-devtools"):
+        print(tool, shutil.which(tool) or "optional, see docs/agents/workspaces.md")
     print("Docker:", "ready" if docker else "offline (needed for integration)")
     if not all(checks.values()):
         raise SystemExit(1)

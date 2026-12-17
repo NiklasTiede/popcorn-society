@@ -383,6 +383,19 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
+.PHONY: react-doctor browser-check browser-profile diagnose
+react-doctor:
+	python3 scripts/diagnostics.py react-doctor
+
+browser-check:
+	ADE_STRICT_BROWSER=1 $(MAKE) verify-journey
+
+browser-profile: dev-status
+	python3 scripts/diagnostics.py browser-profile
+
+diagnose:
+	python3 scripts/diagnostics.py diagnose
+
 WORKSPACE_TASKS := board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
 .PHONY: $(WORKSPACE_TASKS)
 $(WORKSPACE_TASKS):
