@@ -1,0 +1,24 @@
+name: Development ticket
+description: Define one independently verifiable change for Popcorn Society.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: Who benefits and what should change?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Include a concrete test or observable result.
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Scope and dependencies
+      description: List affected modules, shared contracts, blockers and exclusions.
+    validations:
+      required: true

@@ -1,0 +1,205 @@
+"""Plan three local Orca slots, or prepare one explicitly selected GitHub issue."""
+
+import argparse
+import fcntl
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from workspace import COMMON, orca, run
+
+SLOTS = (1, 2, 3)
+BLOCKED = {"agent-blocked", "needs-decision", "risk-high"}
+BRANCH = re.compile(r"refs/heads/(?:feature|bugfix)/slot-([123])-issue-(\d+)$")
+
+
+def merged_and_clean(tree):
+    if not tree.get("linkedPR") or tree.get("hostId") != "local":
+        return False
+    path = Path(tree["path"])
+    if not (path / ".git").is_file():
+        return False
+    pr = json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "pr",
+                "view",
+                str(int(tree["linkedPR"])),
+                "--json",
+                "state,headRefName,headRefOid,baseRefName,isCrossRepository",
+            ]
+        )
+    )
+    return (
+        pr["state"] == "MERGED"
+        and not pr["isCrossRepository"]
+        and pr["baseRefName"] == "master"
+        and tree["branch"] == "refs/heads/" + pr["headRefName"]
+        and pr["headRefOid"]
+        == subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=path, text=True
+        ).strip()
+        and not subprocess.check_output(
+            ["git", "status", "--porcelain", "-uall"], cwd=path
+        )
+    )
+
+
+def plan(trees, issues, prs):
+    slots = {}
+    claimed = {ref["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
+    for tree in trees:
+        if tree.get("linkedIssue"):
+            claimed.add(int(tree["linkedIssue"]))
+        match = BRANCH.fullmatch(tree["branch"] or "")
+        if not match:
+            continue
+        slot, number = map(int, match.groups())
+        claimed.add(number)
+        if tree["workspaceStatus"] == "completed" and merged_and_clean(tree):
+            continue
+        if slot in slots:
+            raise SystemExit(f"Two active workspaces in slot {slot}. Resolve manually.")
+        slots[slot] = tree
+
+    ready = []
+    for issue in sorted(issues, key=lambda item: item["number"]):
+        labels = {label["name"].lower() for label in issue["labels"]}
+        if "agent-ready" not in labels or labels & BLOCKED or issue["assignees"]:
+            continue
+        if issue["number"] not in claimed:
+            ready.append(issue)
+    return slots, ready
+
+
+def github(kind, fields):
+    rows = json.loads(
+        subprocess.check_output(
+            ["gh", kind, "list", "--state", "open", "--limit", "1000", "--json", fields]
+        )
+    )
+    if len(rows) >= 1000:
+        raise SystemExit(f"Incomplete {kind} list. Check GitHub manually.")
+    return rows
+
+
+def snapshot():
+    current = orca("worktree", "current")["worktree"]
+    trees = orca("worktree", "list", "--repo", "id:" + current["repoId"])["worktrees"]
+    # Orca may hide an external checkout, including a partially created ticket.
+    refs = subprocess.check_output(
+        ["git", "worktree", "list", "--porcelain"], text=True
+    )
+    visible = {tree["branch"] for tree in trees}
+    for line in refs.splitlines():
+        if (
+            line.startswith("branch ")
+            and BRANCH.fullmatch(line[7:])
+            and line[7:] not in visible
+        ):
+            raise SystemExit(
+                f"Inspect hidden ticket worktree before continuing: {line}"
+            )
+    return current, trees
+
+
+def prepare(slot, issue, current):
+    if (
+        current["displayName"] != "00 · Popcorn Coordinator"
+        or current["isMainWorktree"]
+    ):
+        raise SystemExit("Prepare tickets from 00 · Popcorn Coordinator.")
+    number = issue["number"]
+    prefix = (
+        "bugfix"
+        if any(x["name"].lower() == "bug" for x in issue["labels"])
+        else "feature"
+    )
+    name = f"slot-{slot}-issue-{number}"
+    branch = f"{prefix}/{name}"
+    run("git", "fetch", "origin", "master")
+    orca(
+        "worktree",
+        "create",
+        "--name",
+        name,
+        "--branch",
+        branch,
+        "--base-branch",
+        "origin/master",
+        "--parent-worktree",
+        "current",
+        "--issue",
+        str(number),
+        "--setup",
+        "skip",
+    )
+    # Re-read Orca state. A failed setup must leave the reservation visible.
+    _, trees = snapshot()
+    (tree,) = [t for t in trees if t["branch"] == "refs/heads/" + branch]
+    path = Path(tree["path"])
+    if tree["hostId"] != "local" or not (path / ".git").is_file():
+        raise SystemExit("Check the new workspace manually.")
+    selector = "id:" + tree["id"]
+    title = " ".join(issue["title"].split())[:64]
+    orca(
+        "worktree",
+        "set",
+        "--worktree",
+        selector,
+        "--display-name",
+        f"{slot:02} · #{number} {title}",
+        "--workspace-status",
+        "todo",
+        "--comment",
+        "Reserved. Check setup and doctor before starting.",
+    )
+    run("make", "workspace-setup", cwd=path)
+
+    orca(
+        "worktree",
+        "set",
+        "--worktree",
+        selector,
+        "--comment",
+        "Setup and doctor passed. Ready for coordinator handoff.",
+    )
+    print(f"Prepared {path}. No agent started.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepare", type=int, metavar="ISSUE")
+    args = parser.parse_args()
+    # Serialize preparation across linked checkouts in this clone.
+    with (COMMON / "popcorn-queue.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        current, trees = snapshot()
+        slots, ready = plan(
+            trees,
+            github("issue", "number,title,labels,assignees"),
+            github("pr", "closingIssuesReferences"),
+        )
+        free = []
+        print("00 · Popcorn Coordinator")
+        for slot in SLOTS:
+            if slot in slots:
+                tree = slots[slot]
+                print(f"{tree['displayName']} [{tree['workspaceStatus']}]")
+            else:
+                free.append(slot)
+                print(f"{slot:02} · available")
+        print(f"Ready ({len(ready)})")
+        for issue in ready:
+            print(f"  #{issue['number']} {' '.join(issue['title'].split())}")
+        if args.prepare is not None:
+            selected = next((i for i in ready if i["number"] == args.prepare), None)
+            if not free or not selected:
+                raise SystemExit("No free slot or issue is not eligible.")
+            prepare(free[0], selected, current)
+
+
+if __name__ == "__main__":
+    main()
