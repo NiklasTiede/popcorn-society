@@ -1,0 +1,158 @@
+imports feature-public-api src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/comment/index.ts
+imports runtime-cycle src/features/catalog/components/SimilarMoviesCarousel.tsx -> src/features/home/index.ts -> src/features/home/components/MovieCarousel.tsx -> src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx
+imports runtime-cycle src/features/catalog/components/SimilarMoviesCarousel.tsx -> src/features/home/index.ts -> src/features/home/pages/HomePage.tsx -> src/features/home/components/FeaturedMovieHero.tsx -> src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx
+imports runtime-cycle src/features/catalog/components/SimilarMoviesCarousel.tsx -> src/features/home/index.ts -> src/features/home/pages/HomePage.tsx -> src/features/home/components/MovieCarousel.tsx -> src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx
+imports runtime-cycle src/features/catalog/components/SimilarMoviesCarousel.tsx -> src/features/home/index.ts -> src/features/home/pages/HomePage.tsx -> src/features/home/components/TonightModePanel.tsx -> src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsGrid.tsx -> src/features/engagement/rating/components/RatingsMovieCard.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsGrid.tsx -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/components/WatchlistGrid.tsx -> src/features/engagement/watchlist/components/WatchlistMovieCard.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsGrid.tsx -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/pages/WatchlistPage.tsx -> src/features/engagement/watchlist/components/WatchlistDecisionPanel.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsGrid.tsx -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/pages/WatchlistPage.tsx -> src/features/engagement/watchlist/components/WatchlistGrid.tsx -> src/features/engagement/watchlist/components/WatchlistMovieCard.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsGrid.tsx -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/pages/WatchlistPage.tsx -> src/features/engagement/watchlist/components/WatchlistList.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsList.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/rating/index.ts -> src/features/engagement/rating/pages/YourRatingsPage.tsx -> src/features/engagement/rating/components/RatingsTasteSnapshot.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/components/WatchlistGrid.tsx -> src/features/engagement/watchlist/components/WatchlistMovieCard.tsx
+imports runtime-cycle src/features/catalog/index.ts -> src/features/catalog/pages/MovieDetailPage.tsx -> src/features/engagement/index.ts -> src/features/engagement/watchlist/index.ts -> src/features/engagement/watchlist/pages/WatchlistPage.tsx -> src/features/engagement/watchlist/components/WatchlistDecisionPanel.tsx
+knip enumMembers src/shared/media/imageUrls.ts MovieBackdropImageSize.Small
+knip exports e2e/voice-stress/evidence.ts pcmSamples
+knip exports e2e/voice-stress/evidence.ts wav
+knip exports src/features/account/components/profilePhotoCropper.ts PROFILE_PHOTO_MAX_FILE_BYTES
+knip exports src/features/account/components/profilePhotoCropper.ts PROFILE_PHOTO_MAX_PIXELS
+knip exports src/features/catalog/components/MovieCard.tsx MovieLink
+knip exports src/features/catalog/components/MovieCard.tsx snakeToPascalCase
+knip exports src/features/catalog/components/MovieHero.tsx default
+knip exports src/features/catalog/components/PosterMovieCard.tsx formatMovieMeta
+knip exports src/features/catalog/components/RatingPill.tsx default
+knip exports src/features/concierge/api/voiceModels.ts voiceModelSchema
+knip exports src/features/concierge/components/ConciergeVoicePanel.tsx VoiceControls
+knip exports src/features/concierge/components/ConciergeVoicePanel.tsx VoiceSignal
+knip exports src/features/concierge/components/ConciergeVoicePanel.tsx voiceLabel
+knip exports src/features/engagement/comment/api/commentQueries.ts COMMENTS_PAGE_SIZE
+knip exports src/features/engagement/comment/index.ts commentQueries
+knip exports src/features/engagement/comment/index.ts commentQueryKeys
+knip exports src/features/engagement/comment/index.ts createCommentMutationOptions
+knip exports src/features/engagement/comment/index.ts deleteCommentMutationOptions
+knip exports src/features/engagement/comment/index.ts updateCommentMutationOptions
+knip exports src/features/engagement/watchlist/api/watchlistMutations.ts removeFromWatchlist
+knip exports src/features/engagement/watchlist/index.ts formatGenre
+knip exports src/features/engagement/watchlist/index.ts formatMovieMeta
+knip exports src/features/engagement/watchlist/utils/watchlistFormat.ts formatGenre
+knip exports src/features/engagement/watchlist/utils/watchlistFormat.ts formatMovieMeta
+knip exports src/features/home/api/homeFeedQueries.ts getFeedMovies
+knip exports src/features/home/api/useFeaturedMovie.ts getFeaturedMinStartYear
+knip exports src/features/home/api/useFeaturedMovie.ts useFeaturedMovie
+knip exports src/features/home/api/useMoviesByGenre.ts useMoviesByGenre
+knip exports src/shared/auth/index.ts isAuthBootstrapComplete
+knip exports src/shared/auth/index.ts isAuthenticated
+knip exports src/shared/auth/sessionGuards.ts isAuthBootstrapComplete
+knip exports src/shared/auth/sessionGuards.ts isAuthenticated
+knip exports src/shared/media/index.ts MovieBackdropImageSize
+knip exports src/shared/media/index.ts getMovieBackdropImageUrl
+knip exports src/shared/media/index.ts getMovieImageUrl
+knip exports src/shared/media/index.ts getMoviePosterFallbackImageUrl
+knip exports src/shared/media/index.ts getMoviePosterImageUrl
+knip exports src/shared/media/index.ts getObjectStorageImageUrl
+knip exports src/shared/media/index.ts getProfileImageUrl
+knip exports src/shared/observability/config.ts OBSERVABILITY_APP_NAME
+knip exports src/theme/AppThemeProvider.tsx appThemes
+knip exports src/theme/index.ts resolveThemeId
+knip exports src/theme/index.ts themeStorageKey
+knip files src/app/routes/index.ts
+knip files src/client/movies/MoviesApi.ts
+knip files src/shared/layout/SectionHeading.tsx
+knip files src/shared/layout/Surface.tsx
+knip types e2e/voice-stress/browser.ts AudioFrame
+knip types e2e/voice-stress/browser.ts PlaybackEvent
+knip types src/features/catalog/api/recommendationQueries.ts SimilarMovie
+knip types src/features/concierge/model/concierge.ts OpenMovieAction
+knip types src/features/engagement/watchlist/index.ts WatchlistItem
+knip types src/shared/auth/index.ts AuthSessionSnapshot
+knip types src/shared/media/index.ts MovieImageSize
+knip types src/shared/observability/discoveryEvents.ts DiscoveryEventType
+knip types src/shared/observability/index.ts PerformanceEvent
+knip types src/shared/observability/index.ts PerformanceReporter
+knip types src/shared/observability/types.ts ApiRequestPerformanceEvent
+knip types src/shared/observability/types.ts AppBootPerformanceEvent
+knip types src/shared/observability/types.ts BasePerformanceEvent
+knip types src/shared/observability/types.ts BrowserErrorPerformanceEvent
+knip types src/shared/observability/types.ts ConciergeUiActionPerformanceEvent
+knip types src/shared/observability/types.ts DiscoveryInteractionPerformanceEvent
+knip types src/shared/observability/types.ts PerformanceEventType
+knip types src/shared/observability/types.ts RouteNavigationPerformanceEvent
+knip types src/shared/observability/types.ts WebVitalPerformanceEvent
+knip types src/theme/index.ts AppThemeDefinition
+knip types src/theme/index.ts AppThemeId
+knip types src/theme/index.ts BrandTokens
+knip types src/theme/index.ts EffectTokens
+knip types src/theme/index.ts FontTokens
+knip types src/theme/index.ts ThemeTokens
+knip types src/theme/types.ts BrandTokens
+knip types src/theme/types.ts EffectTokens
+knip types src/theme/types.ts FontTokens
+knip types src/theme/types.ts ThemeTokens
+knip types src/theme/types.ts VoiceRamp
+react async-await-in-loop src/features/engagement/comment/api/commentQueries.ts 5e8e0944ac09ab57e026229b3ce4c36fdb0d4a0c7b5b62d8649fc935f193eb69
+react effect-needs-cleanup src/features/account/components/ProfileImageUpload.tsx d29e731582be1d96994659731e804d783c70c77737059d6e5b019b2eb73b94af
+react effect-needs-cleanup src/features/concierge/hooks/useConciergeVoice.ts 5521513a141010dc8778b205ec8fce72b7e36af93f44fd42fdce4d0c3bcb9a56
+react js-hoist-intl src/features/account/components/PasskeySectionCard.tsx 520f79d40542e85c51964aab558aed03e0bbde580691064c659e26fa5c778c93
+react no-adjust-state-on-prop-change src/features/concierge/components/ConciergeExperience.tsx 6bbfe31f723b696dd79b633bf3604afa8edfbfded521d0b6d3e404190b06ec8e
+react no-adjust-state-on-prop-change src/features/concierge/components/ConciergeExperience.tsx b6e8f31f28466ad7c54be9eda357325bc89e937e30d57a169ffd0e25135658ee
+react no-array-index-as-key src/features/catalog/components/MovieHero.tsx e818beb13d30734d4e5f5aaae2313921d8cbf3742a10ef6e267600f3475084ac
+react no-array-index-as-key src/features/concierge/components/ConciergeDrawer.tsx dca99bc28ef11c9d72caaa70356ae58b214263351a7c2c10bf2cc95ed6d5cb84
+react no-array-index-as-key src/features/concierge/preview/orb/ConversationPreview.tsx dca99bc28ef11c9d72caaa70356ae58b214263351a7c2c10bf2cc95ed6d5cb84
+react no-array-index-as-key src/features/engagement/comment/components/MovieCommentsSection.tsx a1277fcb5089bd44a431ff53ea8fbc4ed9e228b9681b2d28da7f2610c7d31afe
+react no-giant-component src/features/catalog/pages/MovieDetailPage.tsx 407544b00198a378645d3340f197c833434ceb0fc45ea5a5fde07c471ac06d03
+react no-giant-component src/features/concierge/components/ConciergeDrawer.tsx b3713c368064ac8950197e4cf4cff23add421214031d75083d2986d2f3d50b31
+react no-giant-component src/features/concierge/components/VoiceLens.tsx 9585d1232a6026f7e24228cd9fe341b902a03d51ed4c496206e4b2293738b320
+react no-giant-component src/features/concierge/preview/conciergeVoicePreview.tsx f04489bb907c679593ab78bf3e57f94745dac780fb67d4c3d8ef1e1e78ce4a0b
+react no-giant-component src/features/concierge/preview/orb/ConversationPreview.tsx d2a69074becc73e5e52bc5d759eebdce220edb7d17402373ee7b06c3a36004f2
+react no-giant-component src/features/concierge/preview/orb/orbPreview.tsx ebe1d961ea4a17e126d2ff971c8cb5ccb8519718a04c9b0edd081b21be776580
+react no-high-complexity-react-function src/features/catalog/pages/MovieDetailPage.tsx 6f5291646570dcc002009a85e7c1889d8ff05578b0a0645dd0ae05167410aede
+react no-high-complexity-react-function src/features/concierge/components/ConciergeDrawer.tsx ed74672f6e7938f4b922b7f573f1878ba1659ff45a8a8688bad3c2b85651a48a
+react no-high-complexity-react-function src/features/concierge/components/ConciergeVoicePanel.tsx 5675bedafe3781e669a4e3b29f2b406673c0f854cf36cd9cdc37c8b051388b3c
+react no-high-complexity-react-function src/features/concierge/preview/conciergeVoicePreview.tsx 7fff85140d534db0dd3b2c647463edf237a973c49fb543542aa02d1f1c40d479
+react no-high-complexity-react-function src/features/concierge/preview/conciergeVoicePreview.tsx e0c5df694a33d5481501ad00e9413531cdd0a078e863ac5195c47008d819e912
+react no-high-complexity-react-function src/features/concierge/preview/orb/ConversationPreview.tsx 30d83192e3b93723b5c22d40bbc2d767c5c158e9a65466039849b2fbb51cf980
+react no-high-complexity-react-function src/features/concierge/preview/orb/orbPreview.tsx beb6578e5cd3c5a50a7df4094fe1ed28591d64f8b1d592aad9961cce72d96539
+react no-high-complexity-react-function src/features/engagement/comment/components/CommentItem.tsx 24c513c5000bf979494bf565d0611ea5c3ba15bdf3571af1626c08bf58a95c2e
+react no-high-complexity-react-function src/features/engagement/comment/components/MovieCommentsSection.tsx b4b4e5e9a21b8bbabc6812ba7775af06317ecb5a9006084b9bf393fe7c453fb6
+react no-high-complexity-react-function src/features/engagement/rating/components/RatingsTasteSnapshot.tsx 1c6201ec68f7a914a8e06e70dac5e4d2752e1afdeea97f23e332731fc239582c
+react no-high-complexity-react-function src/features/home/components/FeaturedMovieHero.tsx 7460dd3dcb1cad65fed5032ae4035f9500dd3ca3db9cd990d21ffb18596fc032
+react no-high-complexity-react-function src/features/home/pages/HomePage.tsx 761cea0067d7a3bd664abe08c181804a1acbde69dc046711f1fdf4d154bbd340
+react no-high-complexity-react-function src/features/identity/pages/ResetPasswordPage.tsx 6e6b64efd1de30ce1152fa7eba795d40c372e7c6a04df8c8aebe450a0c7d0235
+react no-pass-data-to-parent src/features/concierge/components/ConciergeDebug.tsx d5a4e28d9a10b9fe810fa3f387a28fec7b3222b7322041e996dd8ce2205a4d61
+react no-pass-data-to-parent src/features/concierge/components/ConciergeExperience.tsx 936400e7eb1873dca15bf89982c7d6b953730b48452eae4eecbb4766eac75381
+react only-export-components src/features/catalog/components/MovieCard.tsx 0af4713b96af8dcf576ec67b8f6424b0358d63dd25aab41baa57a6709092ad61
+react only-export-components src/features/catalog/components/MovieCard.tsx c184166f7e28458773555515ac0141f001eaf4e28380621428c0842be8f266da
+react only-export-components src/features/catalog/components/PosterMovieCard.tsx 8c701e715834adf2aa979ac819b38196b0e61b6b874c52c9f36cad707bab4cac
+react only-export-components src/features/catalog/pages/MovieDetailPage.tsx 46e2fd24779c171589bc70d1fb59e775c9823411032b18e96d9fa3b3295de7fa
+react only-export-components src/features/concierge/components/ConciergeVoicePanel.tsx e49a15a704e2bffcd94063cc12205a0ed0ca1a1fe5c9a6f160ed39b17f1dcddb
+react only-export-components src/features/concierge/components/VoiceLens.tsx 902206d4e99bac0ebb11bb6a722ef2d60f706107dbd63394508a2dc3589f752b
+react only-export-components src/features/concierge/components/VoiceLens.tsx fcb59a3a5fce9e1b3fd1795ca60c47145ba69848a5a1df6f211c362e2d541f38
+react only-export-components src/features/engagement/watchlist/components/WatchlistGrid.tsx 688ede509c821762f187fe3c504480f9c540bdab3a64b35180c90d5c399f1525
+react only-export-components src/features/identity/pages/LoginPage.tsx 6f5776eb89b6cb399bc8f33bb244b567a8a58928c54a0d235da2107ecec2aec4
+react only-export-components src/features/identity/pages/LoginPage.tsx a15e89775bdcd1d0480e90975bf2bc3a34928cbf52850bcb13524742402b6b13
+react only-export-components src/features/search/components/SearchLoadingSlot.tsx 09fcced04db69a940573580fa3ff9a9f785630750c1a7ca5aeaa407f295248f8
+react only-export-components src/features/search/components/SearchMovieGrid.tsx e244b19a0c4a2caea6de6a4c11943df06006f99d7bd932483fdbbe8c33d37033
+react only-export-components src/theme/AppThemeProvider.tsx 3101ddacf1427e3554f87497460eaa067e968cb5e8a09ad922f98de9b04437da
+react query-mutation-missing-invalidation src/features/engagement/watchlist/components/WatchlistDecisionPanel.tsx 63d06521de4828d88155db84f1b42712a1685ecf989030aa87c944460aeb485e
+react query-mutation-missing-invalidation src/features/home/components/TonightModePanel.tsx fe0b07f53f88288bd7b6ff40fc411662b7438e14985384519f652f6f9d26050e
+react query-mutation-missing-invalidation src/features/identity/components/PasskeyLoginButton.tsx 9fb4491cfa84a7ea45e25ea293e4d1586e7b845dcd9f3b23a3dd90f48dd7bd4d
+react query-mutation-missing-invalidation src/features/identity/pages/ConfirmEmailPage.tsx afa57d632b3f6f04a129665868c98db5d7309883cd6c16fed289cb06707a8d4b
+react query-mutation-missing-invalidation src/features/identity/pages/LoginPage.tsx a1f4cb44758e33f81998cc67ddf762a6911ab1152beb162d15d25d6384306a4b
+react query-mutation-missing-invalidation src/features/identity/pages/RegistrationPage.tsx 603722367f47405c7a8ed5ab7cbf3b97c2cba4fdbd5404d44c6937032e1c7356
+react query-mutation-missing-invalidation src/features/identity/pages/ResetPasswordPage.tsx 9d18153bc715720d3e08649e9a6fdbedca2f1b6aa0efa6b22e21eb91dd49555e
+react query-mutation-missing-invalidation src/features/identity/pages/ResetPasswordPage.tsx c375043f4f6caae2a741fc1d98586c4e22a94715b248a2a20cbbaf2848ec4d97
+react query-no-query-in-effect src/features/catalog/pages/MovieDetailPage.tsx 4b41fb3b9962ae0696eb406ca1f3474087bb672aab7d43d99716ee87196f3d0e
+react rerender-lazy-state-init src/features/account/components/PasskeySectionCard.tsx 6674985bc0dd11d71b03864fc94e417a53dadced112c22cfd11417cdb2c17aa0
+react rerender-state-only-in-handlers src/features/engagement/watchlist/components/WatchlistDecisionPanel.tsx bef2ad171f800312fc32c21f8745e1e0398712e7dfdaa390e0442390bafd63aa
+react rerender-state-only-in-handlers src/features/home/components/TonightModePanel.tsx 2df8ae1688a8b7810382ab07aa8406054c33ddbdbdb4a5c9713a3846ff514852
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 1b486d141906959b42d935a408d1439ac331c8432c78b61ef5ffc036057983fa
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 6ddbd13d0b122338a63e526411ba6d507b2dcd6316eb40bf3ea62cf2d284a1e8
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 7919a084552ceba6661941f0e4924102056cd57d66251387f5cf9a2cf72be109
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 7a5d4775e7038b334f5ed3a0cf505dc47760cdf71034a43fc6fa6d7cd42918a1
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 7acaaed7be7976d0b835f6acdc142e30a1d0249eba2c1b509209f52ceb86b89b
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts 9a630fea297b87bcd853e0f31aba877c5d1b831ecdd9075aabe6cf58fa4344b1
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts bc97e6658cb7b67cd157a291e56540925cb8a29146b25af47318c108510e4d91
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts e9c5e8ea279f722752fc5d3442d254c2ae53a455cf1b31822f8bcfc0611414e8
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/concierge.ts f4979a11eb1da74189ea7ec6badc2034fc193bd30f78800995520b73daa460bd
+react zod-v4-no-deprecated-schema-apis src/features/concierge/model/voice.ts a44439117a76f47209b8e8ab0dc923253f172e6e8469f1d1b6d2a0affc05c703

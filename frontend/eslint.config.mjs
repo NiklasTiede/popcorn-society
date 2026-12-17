@@ -7,6 +7,22 @@ import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/features/**"],
+              message: "Keep shared code independent of features.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     "build/**",
     "coverage/**",

@@ -50,6 +50,7 @@ Run from `frontend`.
 | Task | Command |
 | --- | --- |
 | Install dependencies | `yarn install --frozen-lockfile` |
+| Frontend ratchets (from repository root) | `make quality-check` |
 | Fast native lint and type feedback | `yarn lint:fast` |
 | Type-check app, tooling, and e2e | `yarn typecheck` |
 | Full Oxlint and ESLint gate | `yarn run lint` |

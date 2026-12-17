@@ -14,7 +14,7 @@ K8S_RENDER_OUTPUT ?= /tmp/popcorn-society-home-apps.yaml
 K8S_SEED_RENDER_OUTPUT ?= /tmp/popcorn-society-movie-seed.yaml
 K8S_SCHEMA_OUTPUT ?= /tmp/popcorn-society-home-apps-schema.yaml
 KUBECONFORM_IMAGE ?= ghcr.io/yannh/kubeconform:v0.6.7
-OPENAPI_CHECK_DIR ?= /tmp/popcorn-society-openapi-check
+AGENT_PORT ?= 8090
 POPCORN_SOCIETY_OPENAPI_BASE_URL ?= http://localhost:8080
 AGENT_DIR = agent
 AGENT_IMAGE ?= popcorn-society-agent:local
@@ -294,10 +294,10 @@ agent-sync: ## sync the locked Python agent development environment
 	cd $(AGENT_DIR) && UV_CACHE_DIR=$(UV_CACHE_DIR) uv sync --locked --all-groups
 
 run-agent: ## run the local Luna-powered Movie Concierge on port 8090
-	cd $(AGENT_DIR) && UV_CACHE_DIR=$(UV_CACHE_DIR) uv run uvicorn popcorn_society_agent.bootstrap:create_app --factory --host 127.0.0.1 --port 8090 --no-access-log
+	cd $(AGENT_DIR) && UV_CACHE_DIR=$(UV_CACHE_DIR) uv run uvicorn popcorn_society_agent.bootstrap:create_app --factory --host 127.0.0.1 --port $(AGENT_PORT) --no-access-log
 
 run-agent-fake: ## run the deterministic Movie Concierge without a model key or Java
-	cd $(AGENT_DIR) && POPCORN_SOCIETY_AGENT_MODEL_BACKEND=fake UV_CACHE_DIR=$(UV_CACHE_DIR) uv run uvicorn popcorn_society_agent.bootstrap:create_app --factory --host 127.0.0.1 --port 8090 --no-access-log
+	cd $(AGENT_DIR) && POPCORN_SOCIETY_AGENT_MODEL_BACKEND=fake UV_CACHE_DIR=$(UV_CACHE_DIR) uv run uvicorn popcorn_society_agent.bootstrap:create_app --factory --host 127.0.0.1 --port $(AGENT_PORT) --no-access-log
 
 eval-agent: ## run the complete deterministic Movie Concierge eval set
 	cd $(AGENT_DIR) && UV_CACHE_DIR=$(UV_CACHE_DIR) uv run popcorn-agent-eval $(AGENT_EVAL_CASE_FLAG)
@@ -373,12 +373,40 @@ verify-observability-charts: check-kubernetes-verification-tools ## render pinne
 	./infrastructure/clusters/home/tests/verify_observability_charts.sh
 
 verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running backend
-	rm -rf $(OPENAPI_CHECK_DIR)
-	mkdir -p $(OPENAPI_CHECK_DIR)
-	curl -fsS $(POPCORN_SOCIETY_OPENAPI_BASE_URL)/v3/api-docs.yaml > $(OPENAPI_CHECK_DIR)/popcorn-society-backend.yaml
-	diff -u frontend/src/client/popcorn-society-backend.yaml $(OPENAPI_CHECK_DIR)/popcorn-society-backend.yaml
-	cd ./frontend; yarn openapi-generator-cli generate -i $(OPENAPI_CHECK_DIR)/popcorn-society-backend.yaml -g typescript-axios -t ./openapi-templates/typescript-axios -o $(OPENAPI_CHECK_DIR)/generator-output
-	diff -qr --exclude=FILES frontend/src/client/movies/generator-output $(OPENAPI_CHECK_DIR)/generator-output
+	@set -eu; \
+	dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT; \
+	curl -fsS "$(POPCORN_SOCIETY_OPENAPI_BASE_URL)/v3/api-docs.yaml" > "$$dir/spec.yaml"; \
+	cd frontend; \
+	diff -u src/client/popcorn-society-backend.yaml "$$dir/spec.yaml"; \
+	yarn openapi-generator-cli generate -i "$$dir/spec.yaml" -g typescript-axios -t ./openapi-templates/typescript-axios -o "$$dir/client"; \
+	diff -qr --exclude=FILES src/client/movies/generator-output "$$dir/client"
+
+##@ Agent workspaces
+
+.PHONY: quality-check quality-prune
+quality-check: ## reject new or stale frontend baseline entries
+	python3 scripts/frontend_quality.py
+
+quality-prune: ## remove only resolved frontend findings
+	python3 scripts/frontend_quality.py --prune
+
+.PHONY: react-doctor browser-check browser-profile diagnose
+react-doctor:
+	python3 scripts/diagnostics.py react-doctor
+
+browser-check:
+	ADE_STRICT_BROWSER=1 $(MAKE) verify-journey
+
+browser-profile: dev-status
+	python3 scripts/diagnostics.py browser-profile
+
+diagnose:
+	python3 scripts/diagnostics.py diagnose
+
+WORKSPACE_TASKS := review-feature board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
+.PHONY: $(WORKSPACE_TASKS)
+$(WORKSPACE_TASKS):
+	python3 scripts/workspace.py $@
 
 ##@ Docker housekeeping
 

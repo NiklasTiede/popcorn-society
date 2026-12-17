@@ -133,8 +133,8 @@ jobs:
       - name: Generate frontend API client
         working-directory: frontend
         run: |
-          yarn run updateOpenApiSpec
           yarn run build:moviesGen
+          make -C .. verify-openapi-drift
 
       - name: Run Playwright e2e tests
         working-directory: frontend

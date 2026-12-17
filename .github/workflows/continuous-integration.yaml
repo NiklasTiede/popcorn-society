@@ -132,6 +132,16 @@ jobs:
       - name: Generate Clients from OpenApi-Spec File
         run: yarn run build:moviesGen
 
+      - name: Frontend quality ratchets
+        working-directory: .
+        env:
+          QUALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ -n "$QUALITY_BASE" ]]; then
+            git fetch --no-tags --depth=1 origin "$QUALITY_BASE"
+          fi
+          make quality-check
+
       - name: Lint
         run: yarn lint
 
@@ -140,6 +150,14 @@ jobs:
 
       - name: Build
         run: yarn build
+
+      - name: Chrome search smoke with local fixtures
+        if: github.event_name == 'pull_request'
+        env:
+          ADE_BROWSER_PORT: '13104'
+          ADE_PREVIEW: '1'
+          ADE_STRICT_BROWSER: '1'
+        run: yarn playwright test e2e/movie-search.spec.ts --grep "opens a movie detail page" --workers=1
 
       - name: Build frontend runtime image
         working-directory: .

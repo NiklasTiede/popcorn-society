@@ -1,0 +1,31 @@
+export const nightcrawler = {
+  id: 2872718,
+  movieType: "MOVIE",
+  primaryTitle: "Nightcrawler",
+  originalTitle: "Nightcrawler",
+  adult: false,
+  startYear: 2014,
+  endYear: null,
+  runtimeMinutes: 117,
+  movieGenre: ["CRIME", "DRAMA", "THRILLER"],
+  imdbRating: 7.8,
+  imdbRatingCount: 528339,
+  description: "A driven freelancer enters the world of crime journalism.",
+  posterImageToken: "9BGAIYNfdY90aIkV66dIJ6Olee7JGn",
+};
+
+export const itFollows = {
+  id: 3235888,
+  movieType: "MOVIE",
+  primaryTitle: "It Follows",
+  originalTitle: "It Follows",
+  adult: false,
+  startYear: 2014,
+  endYear: null,
+  runtimeMinutes: 100,
+  movieGenre: ["HORROR", "MYSTERY", "THRILLER"],
+  imdbRating: 6.8,
+  imdbRatingCount: 293479,
+  description: "A young woman is followed by an unknown supernatural force.",
+  posterImageToken: "itFollowsPosterToken",
+};

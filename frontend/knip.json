@@ -1,0 +1,26 @@
+{
+  "entry": [
+    "src/index.tsx",
+    "src/features/concierge/preview/conciergeVoicePreview.tsx",
+    "src/features/concierge/preview/orb/orbPreview.tsx",
+    "e2e/brand-review/buildContactSheet.ts",
+    "playwright*.config.ts",
+    "scripts/*.ts",
+    "e2e/**/*.spec.ts",
+    "src/**/*.test.{ts,tsx}"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "!src/client/movies/generator-output/**",
+    "scripts/*.ts",
+    "e2e/**/*.ts",
+    "*.ts"
+  ],
+  "include": ["files", "exports", "types", "dependencies", "devDependencies", "enumMembers"],
+  "ignoreDependencies": [
+    "dependency-cruiser",
+    "react-doctor",
+    "@fontsource-variable/manrope",
+    "@fontsource/bebas-neue"
+  ]
+}

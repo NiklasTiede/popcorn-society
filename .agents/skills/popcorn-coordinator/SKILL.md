@@ -1,0 +1,18 @@
+---
+name: popcorn-coordinator
+description: Coordinate Popcorn Society feature workspaces in Orca when the user requests parallel development, a status report or review triage.
+---
+
+Run `make board` in the coordinator workspace. Use the lifecycle and CLI examples in
+`docs/agents/workspaces.md`. Inspect each relevant worktree with scoped git status and
+diff summaries, including untracked files. Compare stacked branches to their actual base.
+Report the owner, stage, evidence and next decision in a short table.
+
+For requested parallel work, define a concrete acceptance check and disjoint paths per
+ticket. Use explicit feature/ or bugfix/ branches and the current coordinator as parent.
+Wait for each setup to pass doctor before launching a worker. Prefer fixture previews
+and headless Chrome. Only one workspace may run the shared development backend.
+When requested, run `make review-feature BASE=<target>` on a clean committed
+worktree for an independent Codex review. Read the resulting report, verify each
+finding and rerun affected checks. A generated report is not merge approval. Verify failing checks and overlapping
+changes before proposing integration. Ask before publishing anything externally.
