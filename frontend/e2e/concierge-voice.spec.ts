@@ -12,6 +12,12 @@ test.use({
   permissions: ["microphone"],
 });
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/v1/voice/models", (route) =>
+    route.fulfill({ json: { models: ["grok"] } }),
+  );
+});
+
 test("real browser audio capture, playback, navigation and ending voice", async ({
   page,
 }) => {
@@ -31,15 +37,46 @@ test("real browser audio capture, playback, navigation and ending voice", async 
       }),
     }),
   );
+  await page.route("**/api/v1/movies/42", (route) =>
+    route.fulfill({
+      json: {
+        id: 42,
+        primaryTitle: "Forrest Gump",
+        movieType: "MOVIE",
+        startYear: 1994,
+        movieGenre: ["DRAMA"],
+        runtimeMinutes: 142,
+      },
+    }),
+  );
+  await page.route("**/api/v1/movies/42/comments**", (route) =>
+    route.fulfill({
+      json: {
+        content: [],
+        page: 0,
+        size: 10,
+        totalElements: 0,
+        totalPages: 0,
+        last: true,
+      },
+    }),
+  );
+  await page.route("**/api/v1/recommendations/movies/42/similar**", (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  let started = false;
   let bytes = 0;
   let ended = false;
   let mute = false;
   let sendAction: (() => void) | undefined;
   await page.routeWebSocket("**/v1/voice", (socket) => {
-    socket.send(JSON.stringify({ type: "ready" }));
     socket.onMessage((message) => {
       if (typeof message === "string") {
         const command = JSON.parse(message) as { type: string };
+        if (command.type === "start") {
+          started = true;
+          socket.send(JSON.stringify({ type: "ready" }));
+        }
         if (command.type === "end") ended = true;
         if (command.type === "mute") mute = true;
         return;
@@ -85,6 +122,7 @@ test("real browser audio capture, playback, navigation and ending voice", async 
   await page.goto("/movie-search?conciergeDebug=1");
   await page.getByRole("button", { name: "Close Movie Concierge" }).click();
   await page.getByTestId("voice-lens-toggle").click();
+  await expect.poll(() => started, "voice client sent start").toBe(true);
   await expect(page.getByRole("status")).toHaveText("Listening to you");
   await expect.poll(() => bytes).toBeGreaterThan(4800);
   await page.getByRole("button", { name: "Mute microphone" }).click();
@@ -92,6 +130,9 @@ test("real browser audio capture, playback, navigation and ending voice", async 
   await page.getByRole("button", { name: "Resume microphone" }).click();
   sendAction?.();
   await expect(page).toHaveURL(/\/movie\?id=42$/);
+  await expect(
+    page.getByRole("heading", { name: "Forrest Gump" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Expand voice conversation" }).last(),
   ).toBeVisible();
