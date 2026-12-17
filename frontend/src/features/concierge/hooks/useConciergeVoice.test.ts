@@ -64,6 +64,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("voice session lifecycle", () => {
+  it("detaches the active socket and releases capture on unmount", async () => {
+    const { result, unmount } = renderHook(() => useConciergeVoice(vi.fn()));
+    await act(() => result.current.start());
+    const socket = Socket.instances[0]!;
+    act(() => socket.emit({ type: "ready" }));
+
+    unmount();
+
+    expect(socket.send).toHaveBeenLastCalledWith(JSON.stringify({ type: "end" }));
+    expect(socket.close).toHaveBeenCalledTimes(1);
+    expect(socket.onopen).toBeNull();
+    expect(socket.onmessage).toBeNull();
+    expect(socket.onerror).toBeNull();
+    expect(socket.onclose).toBeNull();
+    expect(audio.close).toHaveBeenCalledTimes(1);
+    expect(cancelAnimationFrame).toHaveBeenCalledWith(1);
+  });
+
   it("accepts a grounded movie correction in one turn without replaying duplicates or receipts", async () => {
     const action = vi.fn();
     const { result } = renderHook(() => useConciergeVoice(action));

@@ -91,8 +91,6 @@ knip types src/theme/types.ts FontTokens
 knip types src/theme/types.ts ThemeTokens
 knip types src/theme/types.ts VoiceRamp
 react async-await-in-loop src/features/engagement/comment/api/commentQueries.ts 5e8e0944ac09ab57e026229b3ce4c36fdb0d4a0c7b5b62d8649fc935f193eb69
-react effect-needs-cleanup src/features/account/components/ProfileImageUpload.tsx d29e731582be1d96994659731e804d783c70c77737059d6e5b019b2eb73b94af
-react effect-needs-cleanup src/features/concierge/hooks/useConciergeVoice.ts 5521513a141010dc8778b205ec8fce72b7e36af93f44fd42fdce4d0c3bcb9a56
 react js-hoist-intl src/features/account/components/PasskeySectionCard.tsx 520f79d40542e85c51964aab558aed03e0bbde580691064c659e26fa5c778c93
 react no-adjust-state-on-prop-change src/features/concierge/components/ConciergeExperience.tsx 6bbfe31f723b696dd79b633bf3604afa8edfbfded521d0b6d3e404190b06ec8e
 react no-adjust-state-on-prop-change src/features/concierge/components/ConciergeExperience.tsx b6e8f31f28466ad7c54be9eda357325bc89e937e30d57a169ffd0e25135658ee
