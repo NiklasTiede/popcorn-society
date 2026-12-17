@@ -19,7 +19,7 @@ export default defineConfig({
     ...(browserPort ? { channel: "chrome" } : {}),
     screenshot: browserPort ? "on" : "only-on-failure",
     trace: browserPort ? "retain-on-failure" : "on-first-retry",
-    video: "retain-on-failure",
+    video: browserPort ? "off" : "retain-on-failure",
   },
   projects: [
     {

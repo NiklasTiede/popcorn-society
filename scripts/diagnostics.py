@@ -104,7 +104,12 @@ def profile():
             ["chrome-devtools", *args, "--sessionId", session], text=True
         )
 
-    env = dict(os.environ, ADE_PREVIEW="1", ADE_FRONTEND_PORT=str(port))
+    env = dict(
+        os.environ,
+        ADE_PREVIEW="1",
+        ADE_FRONTEND_PORT=str(port),
+        VITE_POPCORN_SOCIETY_BACKEND_ADDRESS="",
+    )
     with (
         (PERFORMANCE / "vite.log").open("w") as log,
         subprocess.Popen(

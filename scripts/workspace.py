@@ -335,6 +335,8 @@ def main():
         run("make", "run-agent-fake", f"AGENT_PORT={ports['concierge']}")
     elif task in ("dev-web", "dev-preview"):
         os.environ["ADE_PREVIEW"] = "1" if task == "dev-preview" else "0"
+        if task == "dev-preview":
+            os.environ["VITE_POPCORN_SOCIETY_BACKEND_ADDRESS"] = ""
         run("yarn", "start", cwd="frontend")
     elif task == "verify-journey":
         journey = os.getenv("JOURNEY", "movie-search")
