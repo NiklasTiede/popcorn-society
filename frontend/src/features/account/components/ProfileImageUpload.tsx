@@ -1,4 +1,4 @@
-import React, { useReducer } from "react";
+import React, { useEffect, useReducer } from "react";
 import {
   Box,
   Button,
@@ -58,6 +58,28 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
     },
   });
 
+  useEffect(() => {
+    if (uploadState.status !== "reading") return;
+
+    const { file } = uploadState;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        dispatch({ file, src: reader.result, type: "file-read" });
+      } else {
+        dispatch({ file, type: "file-read-failed" });
+      }
+    };
+    reader.onerror = () => dispatch({ file, type: "file-read-failed" });
+    reader.readAsDataURL(file);
+
+    return () => {
+      reader.onload = null;
+      reader.onerror = null;
+      if (reader.readyState === FileReader.LOADING) reader.abort();
+    };
+  }, [uploadState]);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.currentTarget.files?.item(0);
 
@@ -69,22 +91,6 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
         return;
       }
       dispatch({ file: selectedFile, type: "file-selected" });
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        if (typeof reader.result === "string") {
-          dispatch({
-            file: selectedFile,
-            src: reader.result,
-            type: "file-read",
-          });
-        } else {
-          dispatch({ file: selectedFile, type: "file-read-failed" });
-        }
-      });
-      reader.addEventListener("error", () => {
-        dispatch({ file: selectedFile, type: "file-read-failed" });
-      });
-      reader.readAsDataURL(selectedFile);
     }
     e.currentTarget.value = "";
   };

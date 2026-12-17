@@ -31,7 +31,10 @@ export const useConciergeVoice = (
   const [levels, setLevels] = useState({ input: 0, output: 0, playing: false });
   const generation = useRef(0);
   const audioRef = useRef<BrowserAudio | null>(null);
-  const socketRef = useRef<WebSocket | null>(null);
+  const connectionRef = useRef<{
+    socket: WebSocket;
+    close: () => void;
+  } | null>(null);
   const frameRef = useRef(0);
   const playingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -48,7 +51,7 @@ export const useConciergeVoice = (
   }, [onAction]);
 
   const synchronizeLogin = useCallback(async () => {
-    const socket = socketRef.current;
+    const socket = connectionRef.current?.socket;
     const current = generation.current;
     if (
       !readyRef.current ||
@@ -61,7 +64,10 @@ export const useConciergeVoice = (
     authenticationPending.current = true;
     try {
       const identity = await getConciergeIdentity();
-      if (generation.current !== current || socketRef.current !== socket)
+      if (
+        generation.current !== current ||
+        connectionRef.current?.socket !== socket
+      )
         return;
       if (!identity.delegation || identity.accountId !== accountIdRef.current)
         throw new Error("Login changed");
@@ -86,7 +92,7 @@ export const useConciergeVoice = (
   }, [accountId, synchronizeLogin]);
   useEffect(() => {
     pageContextRef.current = pageContext;
-    const socket = socketRef.current;
+    const socket = connectionRef.current?.socket;
     if (
       pageContext &&
       socket === contextSocketRef.current &&
@@ -102,18 +108,12 @@ export const useConciergeVoice = (
     generation.current++;
     clearTimeout(timerRef.current);
     cancelAnimationFrame(frameRef.current);
-    const socket = socketRef.current;
-    socketRef.current = null;
+    const connection = connectionRef.current;
+    connectionRef.current = null;
     contextSocketRef.current = null;
     socketAccountRef.current = null;
     authenticationPending.current = false;
-    try {
-      if (socket?.readyState === WebSocket.OPEN)
-        socket.send(JSON.stringify({ type: "end" }));
-    } catch {
-      // The peer may disconnect during shutdown; still release the microphone.
-    }
-    socket?.close();
+    connection?.close();
     audioRef.current?.close();
     audioRef.current = null;
     playingRef.current = false;
@@ -277,7 +277,7 @@ export const useConciergeVoice = (
       setStatus("listening");
       void synchronizeLogin();
       if (mutedRef.current)
-        socketRef.current?.send(JSON.stringify({ type: "mute" }));
+        connectionRef.current?.socket.send(JSON.stringify({ type: "mute" }));
       const pending = startupMessages.splice(0);
       startupBytes = 0;
       for (const data of pending) {
@@ -309,7 +309,7 @@ export const useConciergeVoice = (
       });
       const audioStarted = audio.start(
         (chunk) => {
-          const socket = socketRef.current;
+          const socket = connectionRef.current?.socket;
           if (
             !isCurrent() ||
             !ready ||
@@ -354,6 +354,20 @@ export const useConciergeVoice = (
       if (!isCurrent()) return;
       socketAccountRef.current = identity.accountId;
       const socket = new WebSocket(url);
+      const close = () => {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        try {
+          if (socket.readyState === WebSocket.OPEN)
+            socket.send(JSON.stringify({ type: "end" }));
+        } catch {
+          // The peer may disconnect during shutdown; still release the microphone.
+        }
+        socket.close();
+      };
+      connectionRef.current = { socket, close };
       socket.onopen = () => {
         if (!isCurrent()) return;
         startupStage("browser_socket_open_ms");
@@ -375,7 +389,6 @@ export const useConciergeVoice = (
           );
       };
       socket.binaryType = "arraybuffer";
-      socketRef.current = socket;
       timerRef.current = setTimeout(
         () =>
           fail(
@@ -602,7 +615,7 @@ export const useConciergeVoice = (
     mutedRef.current = value;
     setMuted(value);
     audioRef.current?.mute(value);
-    const socket = socketRef.current;
+    const socket = connectionRef.current?.socket;
     if (socket?.readyState === WebSocket.OPEN)
       socket.send(JSON.stringify({ type: value ? "mute" : "resume" }));
   }, []);
@@ -611,7 +624,7 @@ export const useConciergeVoice = (
     markInterrupted();
     blockedAudio.current = model !== "gpt-live-1";
     audioRef.current?.interrupt();
-    const socket = socketRef.current;
+    const socket = connectionRef.current?.socket;
     if (socket?.readyState === WebSocket.OPEN)
       socket.send(JSON.stringify({ type: "interrupt" }));
   }, [markInterrupted, model]);
@@ -619,7 +632,7 @@ export const useConciergeVoice = (
   const sendText = useCallback(
     (message: string) => {
       const text = message.trim();
-      const socket = socketRef.current;
+      const socket = connectionRef.current?.socket;
       if (
         !text ||
         text.length > 600 ||
