@@ -45,14 +45,14 @@
     "react-hook-form": "7.75.0",
     "react-image-crop": "11.0.10",
     "react-markdown": "^10.1.0",
-    "react-router": "7.18.2",
+    "react-router": "7.18.8",
     "web-vitals": "5.2.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "10.0.1",
-    "@openapitools/openapi-generator-cli": "2.41.0",
+    "@openapitools/openapi-generator-cli": "2.44.1",
     "@playwright/test": "^1.59.1",
     "@testing-library/dom": "10.4.1",
     "@testing-library/jest-dom": "6.9.1",
@@ -78,7 +78,7 @@
     "react-doctor": "0.9.23",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "8.59.2",
-    "vite": "^8.3.3",
+    "vite": "^8.3.8",
     "vitest": "^5.0.3"
   },
   "resolutions": {
@@ -90,11 +90,11 @@
     "brace-expansion": "5.0.12",
     "follow-redirects": "1.16.2",
     "form-data": "4.0.6",
-    "ip-address": "10.7.1",
-    "minimatch": "11.0.1",
+    "ip-address": "10.7.7",
+    "minimatch": "11.0.15",
     "@openapitools/openapi-generator-cli/proxy-agent": "8.0.3",
     "shell-quote": "1.11.0",
-    "ws": "8.21.3",
+    "ws": "8.23.3",
     "zod": "4.6.6"
   },
   "browserslist": {
