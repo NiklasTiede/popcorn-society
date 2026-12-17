@@ -46,10 +46,28 @@ make board
 orca worktree set --worktree current --workspace-status in-progress --comment "Implementing movie night"
 ```
 
+The board compares each local active worktree to its Orca base or the default remote
+branch. It includes untracked files. Check both diffs for each OVERLAP before
+integrating. Shared paths can represent independent changes on different lines.
+
 Group the sidebar by status. Use todo for scoped tasks, in-progress for a single
 implementation owner, in-review for validated work or decisions, completed after merge.
 The coordinator checks changed paths, dependencies, runtime contention and CI, then
 summarizes blockers. Keep overlapping API migrations serial. Publish only on request.
+
+## Independent review
+
+1. Run `make check-changed` and the appropriate broader gates. Commit the intended
+   scope locally. Resolve any remaining untracked files before requesting review.
+2. With an authenticated Codex CLI run `make review-feature BASE=origin/master`.
+   Fetch the latest base first. For stacked work pass the local parent branch.
+   This starts a separate ephemeral review with a read-only shell sandbox. It uses
+   your Codex account and is intentionally opt-in.
+3. Read the report under `.dev/reviews/<base>-<head>.md`. A successful exit means
+   the report was generated. Evaluate each finding, fix confirmed regressions,
+   verify and repeat after changes. Only use a report matching both revisions.
+4. Update the Orca status and summarize verified behavior, unresolved risks and
+   decisions. Publish on request, then check GitHub checks for the exact PR head.
 
 ## Tool selection
 

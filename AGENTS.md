@@ -121,6 +121,8 @@ Infrastructure:
   Read `make dev-status` for the ports. Use `make dev-preview` for fixture search.
 - Use `make check-fast` while editing and `make check-changed` before handoff.
   Set `BASE` to the parent branch for stacked work. Run the appropriate broader checks below.
+- Use `make board` for status and overlapping paths. For a requested independent review
+  on committed changes use `make review-feature BASE=<target>` and triage the report.
 - Keep one ticket per branch. In Orca set the current workspace to in-progress when starting,
   in-review after validation or when a decision is needed, and completed only after merge.
   Record the feature and any blocker in the workspace comment. Only update your own workspace.

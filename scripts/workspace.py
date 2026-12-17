@@ -104,15 +104,18 @@ def doctor():
         raise SystemExit(1)
 
 
-def changed():
-    base = (
+def default_base():
+    return (
         os.getenv("BASE")
         or subprocess.check_output(
             ["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"], text=True
         ).strip()
     )
+
+
+def changed(base=None, cwd=ROOT):
     ancestor = subprocess.check_output(
-        ["git", "merge-base", base, "HEAD"], text=True
+        ["git", "merge-base", base or default_base(), "HEAD"], text=True, cwd=cwd
     ).strip()
     paths = set()
     for args in (
@@ -120,7 +123,10 @@ def changed():
         ("ls-files", "--others", "--exclude-standard"),
     ):
         paths.update(
-            filter(None, subprocess.check_output(["git", *args, "-z"]).split(b"\0"))
+            filter(
+                None,
+                subprocess.check_output(["git", *args, "-z"], cwd=cwd).split(b"\0"),
+            )
         )
     return [os.fsdecode(p) for p in paths]
 
@@ -166,10 +172,60 @@ def orca(*args):
     return json.loads(data)["result"]
 
 
+def revision(ref):
+    return subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
+        text=True,
+    ).strip()
+
+
+def review():
+    if not shutil.which("codex"):
+        raise SystemExit("Install and sign in to Codex CLI before requesting a review")
+    if subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=all"]
+    ):
+        raise SystemExit(
+            "Commit the feature and account for untracked files before review"
+        )
+    base = revision(default_base())
+    head = revision("HEAD")
+    if not changed(base):
+        raise SystemExit("No changes to review against " + base)
+    directory = STATE / "reviews"
+    directory.mkdir(parents=True, exist_ok=True)
+    report = directory / f"{base[:12]}-{head[:12]}.md"
+    with tempfile.TemporaryDirectory(dir=directory) as scratch:
+        output = Path(scratch) / "review.md"
+        run(
+            "codex",
+            "exec",
+            "--sandbox",
+            "read-only",
+            "review",
+            "--ephemeral",
+            "--base",
+            base,
+            "--output-last-message",
+            output,
+        )
+        if not output.is_file() or not output.read_text().strip():
+            raise SystemExit("Review returned no report")
+        if revision("HEAD") != head or subprocess.check_output(
+            ["git", "status", "--porcelain"]
+        ):
+            raise SystemExit(
+                "Workspace changed during review. Repeat against the new state"
+            )
+        output.replace(report)
+    print("Review saved for human triage:", report)
+
+
 def board():
     repo = orca("worktree", "current")["worktree"]["repoId"]
     trees = orca("worktree", "list", "--repo", "id:" + repo)["worktrees"]
     agents = orca("agent", "list")["agents"]
+    owners = {}
     stages = ["todo", "in-progress", "in-review", "completed"]
     for stage in dict.fromkeys(stages + [tree["workspaceStatus"] for tree in trees]):
         group = [tree for tree in trees if tree["workspaceStatus"] == stage]
@@ -180,6 +236,24 @@ def board():
             states = [a["state"] for a in agents if a["worktreeId"] == tree["id"]]
             name = tree["displayName"] or Path(tree["path"]).name
             print(f"  {name} [{', '.join(states) or 'idle'}] {tree['comment'] or ''}")
+            if stage == "completed" or tree.get("hostId") != "local":
+                continue
+            path = Path(tree["path"])
+            if not (path / ".git").exists():
+                print("    Local checkout unavailable")
+                continue
+            base = tree.get("baseRef") or default_base()
+            try:
+                files = changed(base, path)
+            except subprocess.CalledProcessError:
+                print(f"    Cannot compare to {base}")
+                continue
+            print(f"    {len(files)} files vs {base}")
+            for file in files:
+                owners.setdefault(file, []).append(name)
+    for file, names in sorted(owners.items()):
+        if len(names) > 1:
+            print(f"OVERLAP {file}: {', '.join(names)}")
 
 
 def main():
@@ -189,6 +263,7 @@ def main():
         choices=[
             "workspace-setup",
             "board",
+            "review-feature",
             "doctor",
             "dev-status",
             "dev-preview",
@@ -203,6 +278,9 @@ def main():
         ],
     )
     task = parser.parse_args().task
+    if task == "review-feature":
+        review()
+        return
     if task == "board":
         board()
         return

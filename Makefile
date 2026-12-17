@@ -403,7 +403,7 @@ browser-profile: dev-status
 diagnose:
 	python3 scripts/diagnostics.py diagnose
 
-WORKSPACE_TASKS := board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
+WORKSPACE_TASKS := review-feature board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
 .PHONY: $(WORKSPACE_TASKS)
 $(WORKSPACE_TASKS):
 	python3 scripts/workspace.py $@
