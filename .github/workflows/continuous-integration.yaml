@@ -141,6 +141,13 @@ jobs:
       - name: Build
         run: yarn build
 
+      - name: Chrome search smoke with local fixtures
+        if: github.event_name == 'pull_request'
+        env:
+          ADE_BROWSER_PORT: '13104'
+          ADE_PREVIEW: '1'
+        run: yarn playwright test e2e/movie-search.spec.ts --grep "opens a movie detail page" --workers=1
+
       - name: Build frontend runtime image
         working-directory: .
         run: make docker-build-frontend-prebuilt

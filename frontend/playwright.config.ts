@@ -2,6 +2,9 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
+const browserPort = process.env.ADE_BROWSER_PORT;
+const baseURL = "http://localhost:" + (browserPort ?? "3000");
+
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: ["**/voice-stress/**", "**/brand-review/**"],
@@ -12,9 +15,10 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "html",
   tsconfig: "./tsconfig.e2e.json",
   use: {
-    baseURL: "http://localhost:3000",
-    screenshot: "only-on-failure",
-    trace: "on-first-retry",
+    baseURL,
+    ...(browserPort ? { channel: "chrome" } : {}),
+    screenshot: browserPort ? "on" : "only-on-failure",
+    trace: browserPort ? "retain-on-failure" : "on-first-retry",
     video: "retain-on-failure",
   },
   projects: [
@@ -29,10 +33,11 @@ export default defineConfig({
   ],
   webServer: {
     command: "yarn start",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI && !browserPort,
     timeout: 120_000,
     env: {
+      ...(browserPort ? { ADE_FRONTEND_PORT: browserPort } : {}),
       BROWSER: "none",
       VITE_POPCORN_SOCIETY_BACKEND_ADDRESS: "",
       VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS: "http://localhost:9000",

@@ -115,3 +115,5 @@ screenshots/
 
 # Python operator/release tooling
 /scripts/**/__pycache__/
+
+/.dev/

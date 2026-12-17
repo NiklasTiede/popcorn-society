@@ -114,6 +114,17 @@ Infrastructure:
 - App image versions are controlled by `VERSION` and the CD workflow.
 - Kubernetes secrets are SOPS-encrypted `*.sops.yaml`; never commit decrypted values.
 
+## Agent workspaces
+
+- See `docs/agents/workspaces.md` for Orca, Chrome, CLI tools and the verification lifecycle.
+- In a new worktree run `make workspace-setup` once (automatic with the Orca setup hook).
+  Read `make dev-status` for the ports. Use `make dev-preview` for fixture search.
+- Use `make check-fast` while editing and `make check-changed` before handoff.
+  Set `BASE` to the parent branch for stacked work. Run the appropriate broader checks below.
+- Keep one ticket per branch. In Orca set the current workspace to in-progress when starting,
+  in-review after validation or when a decision is needed, and completed only after merge.
+  Record the feature and any blocker in the workspace comment. Only update your own workspace.
+
 ## Core Commands
 
 ```bash

@@ -1,11 +1,96 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { loadEnv } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { createSeoAssets } from "./src/shared/seo/metadata.js";
+
+import { nightcrawler, itFollows } from "./movie-fixtures.js";
+
+const backend = "http://localhost:" + (process.env.ADE_BACKEND_PORT ?? "8080");
+const concierge =
+  "http://localhost:" + (process.env.ADE_CONCIERGE_PORT ?? "8090");
+
+const preview: Plugin = {
+  name: "local-movie-fixtures",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use("/concierge-api/v1/voice/models", (_req, res) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ models: [] }));
+    });
+    server.middlewares.use("/api/v1", (req, res) => {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const movies = [nightcrawler, itFollows];
+      res.setHeader("Content-Type", "application/json");
+      if (url.pathname === "/auth/me") {
+        res.statusCode = 401;
+        res.end("{}");
+        return;
+      }
+      if (url.pathname === "/search/movies") {
+        const query = url.searchParams.get("query")?.toLowerCase() ?? "";
+        const content = movies.filter((movie) =>
+          movie.primaryTitle.toLowerCase().includes(query),
+        );
+        res.end(
+          JSON.stringify({
+            content,
+            page: 0,
+            size: 20,
+            totalElements: content.length,
+            totalPages: 1,
+            last: true,
+          }),
+        );
+        return;
+      }
+      if (url.pathname === "/recommendations/home-feed") {
+        res.end(
+          JSON.stringify({
+            seed: "fixture",
+            strategyVersion: "preview",
+            featuredMovie: nightcrawler,
+            featuredMovies: movies,
+            sections: [],
+            nextCursor: null,
+            exhausted: true,
+          }),
+        );
+        return;
+      }
+      if (url.pathname.endsWith("/comments")) {
+        res.end(
+          JSON.stringify({
+            content: [],
+            page: 0,
+            size: 10,
+            totalElements: 0,
+            totalPages: 0,
+            last: true,
+          }),
+        );
+        return;
+      }
+      if (url.pathname.endsWith("/similar")) {
+        res.end(JSON.stringify({ items: [] }));
+        return;
+      }
+      const movie = movies.find(
+        (item) => url.pathname === "/movies/" + item.id,
+      );
+      if (movie) {
+        res.end(JSON.stringify(movie));
+        return;
+      }
+      res.statusCode = 404;
+      res.end("{}");
+    });
+  },
+};
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react({}),
+    process.env.ADE_PREVIEW === "1" && preview,
     {
       name: "public-crawl-files",
       apply: "build",
@@ -35,28 +120,28 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   server: {
-    port: 3000,
+    port: Number(process.env.ADE_FRONTEND_PORT ?? 3000),
     strictPort: true,
     proxy: {
       "/api": {
-        target: "http://localhost:8080",
+        target: backend,
       },
       "/concierge-api": {
-        target: "http://localhost:8090",
+        target: concierge,
         ws: true,
         rewrite: (path) => path.replace(/^\/concierge-api/, ""),
       },
       "/oauth2": {
-        target: "http://localhost:8080",
+        target: backend,
       },
       "/login/oauth2": {
-        target: "http://localhost:8080",
+        target: backend,
       },
       "/webauthn": {
-        target: "http://localhost:8080",
+        target: backend,
       },
       "/login/webauthn": {
-        target: "http://localhost:8080",
+        target: backend,
       },
     },
   },
