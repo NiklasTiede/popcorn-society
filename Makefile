@@ -383,7 +383,7 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
-WORKSPACE_TASKS := workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
+WORKSPACE_TASKS := board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
 .PHONY: $(WORKSPACE_TASKS)
 $(WORKSPACE_TASKS):
 	python3 scripts/workspace.py $@

@@ -149,12 +149,34 @@ def verify(command):
             run("make", "verify-kubernetes-schema")
 
 
+def orca(*args):
+    data = subprocess.check_output(["orca", *args, "--json"])
+    return json.loads(data)["result"]
+
+
+def board():
+    repo = orca("worktree", "current")["worktree"]["repoId"]
+    trees = orca("worktree", "list", "--repo", "id:" + repo)["worktrees"]
+    agents = orca("agent", "list")["agents"]
+    stages = ["todo", "in-progress", "in-review", "completed"]
+    for stage in dict.fromkeys(stages + [tree["workspaceStatus"] for tree in trees]):
+        group = [tree for tree in trees if tree["workspaceStatus"] == stage]
+        if not group:
+            continue
+        print(stage.upper())
+        for tree in group:
+            states = [a["state"] for a in agents if a["worktreeId"] == tree["id"]]
+            name = tree["displayName"] or Path(tree["path"]).name
+            print(f"  {name} [{', '.join(states) or 'idle'}] {tree['comment'] or ''}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "task",
         choices=[
             "workspace-setup",
+            "board",
             "doctor",
             "dev-status",
             "dev-preview",
@@ -169,6 +191,9 @@ def main():
         ],
     )
     task = parser.parse_args().task
+    if task == "board":
+        board()
+        return
     if task == "doctor":
         doctor()
         return

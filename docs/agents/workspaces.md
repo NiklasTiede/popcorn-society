@@ -42,7 +42,7 @@ to avoid automatic user prefixes. Choose a local committed base for stacked work
 
 ```sh
 orca worktree create --name movie-night --branch feature/movie-night --base-branch origin/master --parent-worktree current --setup run
-orca worktree ps
+make board
 orca worktree set --worktree current --workspace-status in-progress --comment "Implementing movie night"
 ```
 
