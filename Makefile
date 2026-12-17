@@ -383,6 +383,13 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
+.PHONY: quality-check quality-prune
+quality-check: ## reject new or stale frontend baseline entries
+	python3 scripts/frontend_quality.py
+
+quality-prune: ## remove only resolved frontend findings
+	python3 scripts/frontend_quality.py --prune
+
 .PHONY: react-doctor browser-check browser-profile diagnose
 react-doctor:
 	python3 scripts/diagnostics.py react-doctor

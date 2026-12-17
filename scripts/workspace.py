@@ -70,6 +70,10 @@ def doctor():
     }
     checks.update(
         {
+            "quality tools": all(
+                Path("frontend/node_modules/.bin", name).exists()
+                for name in ("react-doctor", "knip", "depcruise")
+            ),
             "frontend dependencies": Path("frontend/node_modules/.bin/vite").exists(),
             "generated client": Path(
                 "frontend/src/client/movies/generator-output/index.ts"
@@ -91,8 +95,10 @@ def doctor():
         ).returncode
         == 0
     )
-    for tool in ("react-doctor", "chrome-devtools"):
-        print(tool, shutil.which(tool) or "optional, see docs/agents/workspaces.md")
+    print(
+        "chrome-devtools",
+        shutil.which("chrome-devtools") or "optional, see docs/agents/workspaces.md",
+    )
     print("Docker:", "ready" if docker else "offline (needed for integration)")
     if not all(checks.values()):
         raise SystemExit(1)
@@ -136,6 +142,7 @@ def verify(command):
         if prefix == "frontend/":
             run("yarn", "lint" if full else "lint:fast", cwd="frontend")
             if command != "check-fast":
+                run("make", "quality-check")
                 run("yarn", "test", "--maxWorkers=2", cwd="frontend")
             if full:
                 run("yarn", "build", cwd="frontend")

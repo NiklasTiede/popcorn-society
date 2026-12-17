@@ -63,14 +63,14 @@ MCP configuration outside the repository.
 ## Chrome and React diagnostics
 
 Install once per developer machine with
-`npm install --global chrome-devtools-mcp@1.17.0 react-doctor@0.9.23`.
+`npm install --global chrome-devtools-mcp@1.17.0`.
 The Chrome package supplies the CLI. It starts an isolated temporary daemon for each
 profile, without registering an MCP server. Run `make doctor` to check the binaries.
 
 - `make react-doctor` scans the frontend in advisory mode. Scoring, telemetry and
   dependency reputation checks are disabled. Inspect `.dev/react-doctor.json` for the
-  full baseline. For changed files use `react-doctor frontend --scope changed --base
-  origin/master --include-untracked --no-telemetry --no-supply-chain --blocking none`.
+  full baseline. For changed files run
+  `yarn --cwd frontend react-doctor --scope changed --base origin/master --include-untracked --no-telemetry --no-supply-chain --blocking none`.
 - `make browser-check` runs the default movie search in Google Chrome. It fails on
   unhandled exceptions, application console errors, HTTP 5xx and failed requests
   except cancelled loads. HTTP error messages from Chrome are handled by the
@@ -87,3 +87,32 @@ profile, without registering an MCP server. Run `make doctor` to check the binar
   measurements, not production web vitals.
 - `make diagnose` reads the latest saved results without starting browsers or scans.
   Reports can originate from different runs.
+
+## Frontend quality ratchets
+
+After updating a pre-existing workspace run `yarn --cwd frontend install --frozen-lockfile`.
+The project pins React Doctor, Knip and dependency-cruiser in the Yarn lockfile.
+Keep the direct playwright-core peer aligned with @playwright/test when upgrading.
+
+Run `make quality-check` from the root. The same check runs in the frontend PR job
+and during `make check-changed` for frontend changes. Read the matching report under
+`.dev/` to locate a finding.
+
+| Report | What an entry identifies |
+| --- | --- |
+| react-doctor.json | Rule, file and diagnostic fingerprint |
+| knip.json | Unused file, export, type, enum member or dependency |
+| depcruise.json | Forbidden import or directed runtime cycle |
+
+Shared code must stay independent of features and app wiring. Features may import
+other features through their top-level index.ts. Runtime cycle checks exclude type-only
+cycles. Knip includes the voice previews, brand tooling and browser tests as entry
+points. The generated client is excluded. CSS loads both font packages directly.
+Review unused exports for external callers before removing them.
+
+Fix each new finding. After removing an old finding run `make quality-prune` and
+review the deletions in `frontend/quality-baseline.txt`. Commit those deletions with
+the fix. Prune rejects new findings before writing. CI also compares the inventory
+to the target revision via QUALITY_BASE once that revision contains the baseline.
+The initial inventory requires manual review. A file move can change the identity
+of an existing finding, so resolve it before moving the code.

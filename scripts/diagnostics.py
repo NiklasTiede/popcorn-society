@@ -26,7 +26,11 @@ def require(tool):
 
 def doctor_summary():
     report = json.loads(DOCTOR.read_text())
-    if not report["ok"] or not all(p["complete"] for p in report["projects"]):
+    if (
+        not report["ok"]
+        or not report["projects"]
+        or not all(p["complete"] for p in report["projects"])
+    ):
         raise SystemExit(f"Incomplete React scan. See {DOCTOR}")
     counts = report["summary"]
     print(
@@ -39,12 +43,14 @@ def doctor_summary():
         "  Top rules:", Counter(d["rule"] for d in report["diagnostics"]).most_common(4)
     )
 
+    return report
+
 
 def scan():
-    require("react-doctor")
+    STATE.mkdir(exist_ok=True)
     subprocess.run(
         [
-            "react-doctor",
+            "frontend/node_modules/.bin/react-doctor",
             "frontend",
             "--yes",
             "--scope",
@@ -59,7 +65,7 @@ def scan():
         ],
         check=True,
     )
-    doctor_summary()
+    return doctor_summary()
 
 
 def component_samples(trace):
