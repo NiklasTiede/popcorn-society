@@ -60,6 +60,7 @@ def verify_checkout(tree):
 
 def plan(trees, issues, prs):
     slots = {}
+    completed = []
     claimed = set()
     closing_ids = {ref["id"] for pr in prs for ref in pr["closingIssuesReferences"]}
     for tree in trees:
@@ -76,11 +77,17 @@ def plan(trees, issues, prs):
             continue
         slot, number = map(int, match.groups())
         claimed.add(number)
-        if tree["workspaceStatus"] == "completed" and merged_and_clean(tree):
+        if tree["workspaceStatus"] == "completed":
+            completed.append((slot, tree))
             continue
         if slot in slots:
             raise SystemExit(f"Two active workspaces in slot {slot}. Resolve manually.")
         slots[slot] = tree
+
+    # Historical checkouts may hold an empty slot, never displace its active owner.
+    for slot, tree in completed:
+        if slot not in slots and not merged_and_clean(tree):
+            slots[slot] = tree
 
     ready = []
     for issue in issues:

@@ -58,6 +58,16 @@ class TicketQueueTests(unittest.TestCase):
         with patch.object(queue, "merged_and_clean", return_value=True):
             self.assertEqual(set(queue.plan(trees, [], [])[0]), {1, 3})
 
+    def test_reused_slot_keeps_active_owner_even_if_old_pr_is_unavailable(self):
+        old = tree(1, 7, "completed")
+        active = tree(1, 9)
+        with patch.object(queue, "merged_and_clean", return_value=False) as verify:
+            for trees in ([old, active], [active, old]):
+                slots, ready = queue.plan(trees, [ticket(7, "agent-ready")], [])
+                self.assertEqual(slots, {1: active})
+                self.assertFalse(ready)
+            verify.assert_not_called()
+
     def test_release_requires_matching_pr_head_and_clean_checkout(self):
         with tempfile.TemporaryDirectory() as path:
             Path(path, ".git").touch()
