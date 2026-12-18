@@ -96,7 +96,16 @@ def github(kind, fields):
 
 def snapshot():
     current = orca("worktree", "current")["worktree"]
-    trees = orca("worktree", "list", "--repo", "id:" + current["repoId"])["worktrees"]
+    inventory = orca("worktree", "list", "--repo", "id:" + current["repoId"])
+    trees = inventory["worktrees"]
+    if (
+        inventory.get("truncated") is not False
+        or inventory.get("totalCount") != len(trees)
+        or inventory.get("hostScope", {}).get("omittedHostIds") != []
+    ):
+        raise SystemExit(
+            "Incomplete Orca inventory. Check host availability and worktree limits."
+        )
     # Orca may hide an external checkout, including a partially created ticket.
     refs = subprocess.check_output(
         ["git", "worktree", "list", "--porcelain"], text=True

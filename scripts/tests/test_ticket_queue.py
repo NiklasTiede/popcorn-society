@@ -73,6 +73,26 @@ class TicketQueueTests(unittest.TestCase):
                 ):
                     self.assertEqual(queue.merged_and_clean(child), expected)
 
+    def test_incomplete_inventory_cannot_allocate_slots(self):
+        inventory = dict(
+            worktrees=[],
+            totalCount=0,
+            truncated=False,
+            hostScope={"omittedHostIds": []},
+        )
+        for change in (
+            dict(truncated=True),
+            dict(totalCount=1),
+            dict(hostScope={"omittedHostIds": ["remote"]}),
+        ):
+            with patch.object(
+                queue,
+                "orca",
+                side_effect=[{"worktree": {"repoId": "repo"}}, inventory | change],
+            ):
+                with self.assertRaisesRegex(SystemExit, "Incomplete Orca inventory"):
+                    queue.snapshot()
+
     def test_conflicting_slots_stop_planning(self):
         with self.assertRaises(SystemExit):
             queue.plan([tree(2, 3), tree(2, 4)], [], [])
