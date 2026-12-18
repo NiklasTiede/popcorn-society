@@ -113,6 +113,14 @@ def dispatch(apply):
     with PENDING.open("x") as out:
         out.write(str(number))
     selector = queue.prepare(slot, issue, current)
+    return launch_prepared(selector, choice, message)
+
+
+def launch_prepared(selector, choice, message):
+    slot, issue, paths = choice
+    number = issue["number"]
+    if PENDING.read_text() != str(number):
+        raise SystemExit("Reservation mismatch")
     current, trees, issues, prs = inventory()
     child = next(t for t in trees if "id:" + t["id"] == selector)
     remaining = [t for t in trees if t != child]

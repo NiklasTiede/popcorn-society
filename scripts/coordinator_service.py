@@ -73,7 +73,8 @@ def configure(action):
         },
         StartInterval=60,
         RunAtLoad=True,
-        ProcessType="Background",
+        # Background throttles filesystem operations during dependency installs.
+        ProcessType="Standard",
     )
     plist.parent.mkdir(parents=True, exist_ok=True)
     with plist.open("xb") as handle:
