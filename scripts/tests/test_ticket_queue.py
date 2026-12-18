@@ -26,6 +26,12 @@ def tree(slot, number, status="todo"):
 
 
 class TicketQueueTests(unittest.TestCase):
+    def test_compact_sidebar_name_keeps_the_slot_first(self):
+        issue = dict(ticket(156), title="Cover home feed cursor payloads")
+        self.assertEqual(queue.sidebar_name(1, issue), "01 🔵 #156 home feed cursor")
+        issue["title"] = "  Fix   Movie\nGenres "
+        self.assertEqual(queue.sidebar_name(3, issue), "03 🔵 #156 Movie Genres")
+
     def test_only_unassigned_ready_tickets_in_number_order(self):
         issues = [ticket(8, "agent-ready"), ticket(2), ticket(3, "agent-ready")]
         issues.extend(ticket(4, "agent-ready", label) for label in queue.BLOCKED)

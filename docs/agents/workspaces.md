@@ -67,6 +67,10 @@ browser in tabs for each ticket. Enable notifications for decisions and failures
 For three stable ticket positions choose **Group by → None** and **Sort by → Name**
 in the Orca workspace options. Pin `00 · Popcorn Coordinator`, expand its children
 and enable **Hide default branch**. Keep CLI-created workspaces visible. These preferences are local.
+Sort by name to keep the slot number first, for example `01 🟡 #156 Feed Cursor`.
+Dispatched workers are asked to update the marker as they plan 🔵, implement 🟢,
+test 🟣, request review 🟡 or hit a blocker 🔴. These are worker-reported phases.
+Use the native agent status for live activity and Source Control for file changes.
 Keep the coordinator across batches. Close a chat tab to leave a conversation.
 Deleting a workspace can also remove its checkout and branch.
 

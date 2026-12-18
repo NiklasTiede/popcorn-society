@@ -166,6 +166,14 @@ def snapshot():
     return current, trees
 
 
+def sidebar_name(slot, issue):
+    title = " ".join(issue["title"].split())
+    title = re.sub(r"^(?:cover|verify|test|add|fix|implement) +", "", title, flags=re.I)
+    if len(title) > 16:
+        title = title[:17].rsplit(" ", 1)[0][:16]
+    return f"{slot:02} 🔵 #{issue['number']} {title}".rstrip()
+
+
 def prepare(slot, issue, current):
     if (
         current["displayName"] != "00 · Popcorn Coordinator"
@@ -215,14 +223,13 @@ def prepare(slot, issue, current):
     if tree["hostId"] != "local" or not (path / ".git").is_file():
         raise SystemExit("Check the new workspace manually.")
     selector = "id:" + tree["id"]
-    title = " ".join(issue["title"].split())[:64]
     orca(
         "worktree",
         "set",
         "--worktree",
         selector,
         "--display-name",
-        f"{slot:02} · #{number} {title}",
+        sidebar_name(slot, issue),
         "--workspace-status",
         "todo",
         "--comment",
