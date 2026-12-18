@@ -11,7 +11,11 @@ import ticket_queue as queue  # noqa: E402
 
 def ticket(number, *labels):
     return dict(
-        number=number, title="Test", assignees=[], labels=[{"name": x} for x in labels]
+        id=f"local-{number}",
+        number=number,
+        title="Test",
+        assignees=[],
+        labels=[{"name": x} for x in labels],
     )
 
 
@@ -40,7 +44,7 @@ class TicketQueueTests(unittest.TestCase):
         self.assertEqual([i["number"] for i in ready], [7, 3, 1])
 
     def test_skip_existing_pr_and_linked_work(self):
-        prs = [{"closingIssuesReferences": [{"number": 8}]}]
+        prs = [{"closingIssuesReferences": [{"id": "local-8", "number": 8}]}]
         trees = [dict(branch="refs/heads/other", linkedIssue=7), tree(1, 6)]
         self.assertEqual(
             queue.plan(trees, [ticket(n, "agent-ready") for n in (6, 7, 8)], prs)[1], []
@@ -73,11 +77,30 @@ class TicketQueueTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             queue.plan([tree(2, 3), tree(2, 4)], [], [])
 
-    def test_failed_setup_keeps_reservation(self):
+    def test_other_repository_does_not_reserve_local_number(self):
+        prs = [{"closingIssuesReferences": [{"id": "foreign-8", "number": 8}]}]
+        issue = ticket(8, "agent-ready")
+        self.assertEqual(queue.plan([], [issue], prs)[1], [issue])
+
+    def test_branch_collision_stops_before_creation(self):
+        current = dict(displayName="00 · Popcorn Coordinator", isMainWorktree=False)
+        with (
+            patch.object(queue, "run"),
+            patch.object(subprocess, "check_output", return_value=b"existing"),
+            patch.object(queue, "orca") as orca,
+        ):
+            with self.assertRaisesRegex(SystemExit, "exists"):
+                queue.prepare(2, ticket(8), current)
+            orca.assert_not_called()
+
+    @patch.object(subprocess, "check_output", return_value=b"")
+    def test_failed_setup_keeps_reservation(self, _branches):
         current = dict(displayName="00 · Popcorn Coordinator", isMainWorktree=False)
         with tempfile.TemporaryDirectory() as path:
             Path(path, ".git").touch()
-            child = dict(tree(2, 8), hostId="local", id="child", path=path)
+            child = dict(
+                tree(2, 8), linkedIssue=8, hostId="local", id="child", path=path
+            )
             with (
                 patch.object(queue, "snapshot", return_value=(current, [child])),
                 patch.object(queue, "orca") as orca,

@@ -49,7 +49,8 @@ def merged_and_clean(tree):
 
 def plan(trees, issues, prs):
     slots = {}
-    claimed = {ref["number"] for pr in prs for ref in pr["closingIssuesReferences"]}
+    claimed = set()
+    closing_ids = {ref["id"] for pr in prs for ref in pr["closingIssuesReferences"]}
     for tree in trees:
         if tree.get("linkedIssue"):
             claimed.add(int(tree["linkedIssue"]))
@@ -69,7 +70,7 @@ def plan(trees, issues, prs):
         labels = {label["name"].lower() for label in issue["labels"]}
         if "agent-ready" not in labels or labels & BLOCKED or issue["assignees"]:
             continue
-        if issue["number"] not in claimed:
+        if issue["number"] not in claimed and issue["id"] not in closing_ids:
             ready.append(issue)
     ready.sort(key=lambda item: (priority(item), item["number"]))
     return slots, ready
@@ -128,6 +129,8 @@ def prepare(slot, issue, current):
     name = f"slot-{slot}-issue-{number}"
     branch = f"{prefix}/{name}"
     run("git", "fetch", "origin", "master")
+    if subprocess.check_output(["git", "branch", "--list", branch]):
+        raise SystemExit(f"Branch {branch} exists. Inspect it before reserving a slot.")
     orca(
         "worktree",
         "create",
@@ -146,7 +149,16 @@ def prepare(slot, issue, current):
     )
     # Re-read Orca state. A failed setup must leave the reservation visible.
     _, trees = snapshot()
-    (tree,) = [t for t in trees if t["branch"] == "refs/heads/" + branch]
+    matches = [
+        t
+        for t in trees
+        if t["branch"] == "refs/heads/" + branch and t.get("linkedIssue") == number
+    ]
+    if len(matches) != 1:
+        raise SystemExit(
+            f"Inspect Orca workspace for #{number}. Expected branch {branch}."
+        )
+    tree = matches[0]
     path = Path(tree["path"])
     if tree["hostId"] != "local" or not (path / ".git").is_file():
         raise SystemExit("Check the new workspace manually.")
@@ -187,7 +199,7 @@ def main():
         current, trees = snapshot()
         slots, ready = plan(
             trees,
-            github("issue", "number,title,labels,assignees"),
+            github("issue", "id,number,title,labels,assignees"),
             github("pr", "closingIssuesReferences"),
         )
         free = []
