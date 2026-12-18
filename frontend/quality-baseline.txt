@@ -113,7 +113,6 @@ react no-high-complexity-react-function src/features/concierge/preview/orb/Conve
 react no-high-complexity-react-function src/features/concierge/preview/orb/orbPreview.tsx beb6578e5cd3c5a50a7df4094fe1ed28591d64f8b1d592aad9961cce72d96539
 react no-high-complexity-react-function src/features/engagement/comment/components/CommentItem.tsx 24c513c5000bf979494bf565d0611ea5c3ba15bdf3571af1626c08bf58a95c2e
 react no-high-complexity-react-function src/features/engagement/comment/components/MovieCommentsSection.tsx b4b4e5e9a21b8bbabc6812ba7775af06317ecb5a9006084b9bf393fe7c453fb6
-react no-high-complexity-react-function src/features/engagement/rating/components/RatingsTasteSnapshot.tsx 1c6201ec68f7a914a8e06e70dac5e4d2752e1afdeea97f23e332731fc239582c
 react no-high-complexity-react-function src/features/home/components/FeaturedMovieHero.tsx 7460dd3dcb1cad65fed5032ae4035f9500dd3ca3db9cd990d21ffb18596fc032
 react no-high-complexity-react-function src/features/home/pages/HomePage.tsx 761cea0067d7a3bd664abe08c181804a1acbde69dc046711f1fdf4d154bbd340
 react no-high-complexity-react-function src/features/identity/pages/ResetPasswordPage.tsx 6e6b64efd1de30ce1152fa7eba795d40c372e7c6a04df8c8aebe450a0c7d0235
