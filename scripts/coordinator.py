@@ -1,0 +1,147 @@
+"""Read-only coordinator snapshot for the local Orca workspace."""
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from ticket_queue import SLOTS, github, plan, priority, snapshot
+from workspace import orca
+
+STATUS = Path(".dev/coordinator.json")
+
+
+def checks(pr):
+    rows = pr.get("statusCheckRollup") or []
+    if not rows:
+        return "unknown"
+    states = {row.get("conclusion") or row.get("state") for row in rows}
+    if states & {
+        "FAILURE",
+        "ERROR",
+        "CANCELLED",
+        "TIMED_OUT",
+        "ACTION_REQUIRED",
+        "STARTUP_FAILURE",
+    }:
+        return "failed"
+    if states <= {"SUCCESS", "SKIPPED", "NEUTRAL"} and "SUCCESS" in states:
+        return "passed"
+    return "pending"
+
+
+def summarize(trees, agents, issues, prs):
+    slots, ready = plan(trees, issues, prs)
+    result = []
+    for slot in SLOTS:
+        tree = slots.get(slot)
+        if not tree:
+            result.append(dict(slot=slot, status="available"))
+            continue
+        workers = [
+            a for a in agents if a["worktreeId"] == tree["id"] and a["kind"] == "chat"
+        ]
+        entry = dict(
+            slot=slot,
+            status=tree["workspaceStatus"],
+            issue=tree.get("linkedIssue"),
+            agents=[a["state"] for a in workers],
+        )
+        linked = tree.get("linkedPR")
+        pr = next((p for p in prs if p["number"] == linked), None)
+        if linked and not pr:
+            # A missing open PR is not evidence of a merge.
+            entry.update(pr=linked, ci="verify closed PR")
+        elif pr:
+            entry.update(
+                pr=linked,
+                ci=checks(pr),
+                review=pr["reviewDecision"],
+                draft=pr["isDraft"],
+            )
+        result.append(entry)
+    return dict(
+        slots=result,
+        ready=[dict(issue=i["number"], priority=priority(i)) for i in ready],
+    )
+
+
+def collect():
+    current, trees = snapshot()
+    if (
+        current["isMainWorktree"]
+        or current["displayName"] != "00 · Popcorn Coordinator"
+    ):
+        raise SystemExit("Run from the coordinator workspace.")
+    return summarize(
+        trees,
+        orca("agent", "list")["agents"],
+        github("issue", "id,number,labels,assignees"),
+        github(
+            "pr",
+            "number,closingIssuesReferences,statusCheckRollup,reviewDecision,isDraft",
+        ),
+    )
+
+
+def tick():
+    # Bound a stalled CLI and keep provider output out of the persistent status file.
+    try:
+        data = json.loads(
+            subprocess.check_output(
+                [sys.executable, str(Path(__file__).resolve()), "collect"],
+                timeout=50,
+                stderr=subprocess.DEVNULL,
+            )
+        )
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        data = {"error": type(exc).__name__}
+    data["checked"] = datetime.now(timezone.utc).isoformat()
+    STATUS.parent.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=STATUS.parent, mode="w", delete=False) as out:
+        json.dump(data, out, indent=2)
+    os.replace(out.name, STATUS)
+    return int("error" in data)
+
+
+def show():
+    if not STATUS.exists():
+        raise SystemExit("No snapshot yet. Run make coordinator-refresh.")
+    data = json.loads(STATUS.read_text())
+    when = datetime.fromisoformat(data["checked"])
+    print("Last check", when.astimezone().isoformat(timespec="seconds"))
+    if "error" in data:
+        raise SystemExit(
+            f"Check failed ({data['error']}). Run python3 scripts/coordinator.py collect for diagnostics."
+        )
+    stale = (datetime.now(timezone.utc) - when).total_seconds() > 150
+    if stale:
+        print("STALE — refresh before assigning work.")
+    for row in data["slots"]:
+        parts = [f"{row['slot']:02}", row["status"]]
+        if "agents" in row:
+            parts += [f"#{row['issue']}", ", ".join(row["agents"]) or "no chat"]
+        if "pr" in row:
+            parts += [f"PR #{row['pr']}", row["ci"], row.get("review") or ""]
+            if row.get("draft"):
+                parts.append("draft")
+        print(" · ".join(filter(None, parts)))
+    print(
+        "Ready",
+        ", ".join(f"P{i['priority']} #{i['issue']}" for i in data["ready"]) or "—",
+    )
+    return int(stale)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["collect", "tick", "status"])
+    action = parser.parse_args().action
+    if action == "collect":
+        print(json.dumps(collect()))
+    else:
+        sys.exit(tick() if action == "tick" else show())

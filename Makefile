@@ -412,6 +412,17 @@ $(WORKSPACE_TASKS):
 queue: ## show the three Orca ticket slots and eligible GitHub issues
 	python3 scripts/ticket_queue.py
 
+.PHONY: coordinator-install coordinator-stop coordinator-status coordinator-refresh
+coordinator-install coordinator-stop: ## manage the macOS queue monitor
+	python3 scripts/coordinator_service.py $(@:coordinator-%=%)
+
+coordinator-status: ## show cached slot, CI and queue status
+	python3 scripts/coordinator.py status
+
+coordinator-refresh: ## refresh slot status without starting agents
+	python3 scripts/coordinator.py tick
+	$(MAKE) coordinator-status
+
 ##@ Docker housekeeping
 
 .PHONY: docker-show docker-clean
