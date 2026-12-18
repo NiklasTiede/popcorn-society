@@ -105,6 +105,8 @@ test("loads complete ratings insights while browsing additional pages", async ({
     page.getByRole("heading", { name: /Your taste profile|Your strongest signal/ }),
   ).toBeVisible();
   await expect(page.getByLabel("Your rating distribution")).toBeVisible();
+  const highRatingShare = page.getByRole("group", { name: "Rated 8+" });
+  await expect(highRatingShare.getByText("50%", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /First Library Film/ }).first(),
   ).toBeVisible();
@@ -112,6 +114,7 @@ test("loads complete ratings insights while browsing additional pages", async ({
   await expect(
     page.getByRole("link", { name: /Second Library Film/ }),
   ).toBeVisible();
+  await expect(highRatingShare.getByText("50%", { exact: true })).toBeVisible();
 });
 
 test("keeps fresh watchlist choices compact on desktop and readable on mobile", async ({

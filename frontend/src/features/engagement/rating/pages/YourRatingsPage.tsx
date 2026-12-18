@@ -88,11 +88,11 @@ const YourRatingsPage = () => {
           </Alert>
         )}
 
+        {data && <RatingsTasteSnapshot insights={insights} />}
         {!isLoading && !isError && ratedMovies.length === 0 && <EmptyRatings />}
 
         {ratedMovies.length > 0 && (
           <>
-            <RatingsTasteSnapshot insights={insights} />
             <RatingsToolbar
               scoreRange={scoreRange}
               sortBy={sortBy}
