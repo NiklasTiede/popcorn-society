@@ -14,18 +14,11 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
   const totalRatings = insights?.totalRatings ?? 0;
   const favoriteGenre = insights?.favoriteGenres?.[0]?.label;
   const favoriteDecade = insights?.favoriteDecades?.[0]?.label;
+  const distribution = insights?.distribution ?? [];
   const maxBucketCount = Math.max(
     1,
-    ...(insights?.distribution ?? []).map((bucket) => bucket.count ?? 0),
+    ...distribution.map((bucket) => bucket.count ?? 0),
   );
-  const difference = insights?.averageImdbDifference;
-  const differenceCopy =
-    difference === undefined
-      ? "Rate more movies to compare your taste with IMDb."
-      : difference === 0
-        ? "Your ratings closely match IMDb on average."
-        : `You rate movies ${Math.abs(difference).toFixed(1)} points ${difference > 0 ? "higher" : "lower"} than IMDb on average.`;
-
   return (
     <Paper
       component="section"
@@ -46,7 +39,7 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
               : `Your strongest signal is ${favoriteGenre ?? "still taking shape"}${favoriteDecade ? `, especially ${favoriteDecade} films` : ""}.`}
           </Typography>
           <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 0.5 }}>
-            {differenceCopy}
+            {formatImdbDifference(insights?.averageImdbDifference)}
           </Typography>
         </Box>
 
@@ -62,7 +55,7 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
               Your rating distribution
             </Typography>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: "flex-end", height: 104 }}>
-              {(insights?.distribution ?? []).map((bucket) => {
+              {distribution.map((bucket) => {
                 const count = bucket.count ?? 0;
                 return (
                   <Box key={bucket.label} sx={{ flex: 1, minWidth: 0 }}>
@@ -87,6 +80,7 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
           <Stack spacing={1.25}>
             <SnapshotMetric label="Rated" value={String(totalRatings)} />
             <SnapshotMetric label="Your average" value={insights?.averageUserRating?.toFixed(1) ?? "—"} />
+            <SnapshotMetric label="Rated 8+" value={formatHighRatingShare(distribution)} />
             <SnapshotMetric label="Top genre" value={favoriteGenre ?? "—"} />
             <SnapshotMetric label="Top decade" value={favoriteDecade ?? "—"} />
           </Stack>
@@ -113,10 +107,29 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
   );
 };
 
+function formatImdbDifference(difference: number | undefined) {
+  if (difference === undefined) return "Rate more movies to compare your taste with IMDb.";
+  if (difference === 0) return "Your ratings closely match IMDb on average.";
+  const direction = difference > 0 ? "higher" : "lower";
+  return `You rate movies ${Math.abs(difference).toFixed(1)} points ${direction} than IMDb on average.`;
+}
+
+function formatHighRatingShare(distribution: NonNullable<RatingTasteInsights["distribution"]>) {
+  let total = 0;
+  let highRatings = 0;
+  for (const { label, count = 0 } of distribution) {
+    total += count;
+    if (label === "8–8.9" || label === "9–10") {
+      highRatings += count;
+    }
+  }
+  return total > 0 ? `${Math.round((100 * highRatings) / total)}%` : "—";
+}
+
 const sectionLabelSx = { color: "text.secondary", fontSize: 12, fontWeight: 600, mb: 1 };
 
 const SnapshotMetric = ({ label, value }: { label: string; value: string }) => (
-  <Box>
+  <Box role="group" aria-label={label}>
     <Typography sx={{ color: "text.secondary", fontSize: 12 }}>{label}</Typography>
     <Typography sx={{ fontSize: 16, fontVariantNumeric: "tabular-nums", fontWeight: 800 }}>{value}</Typography>
   </Box>

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -68,6 +68,26 @@ describe("YourRatingsPage", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  test("shows the 8+ placeholder alongside the empty library", () => {
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(["rating", "library", "ada", "score_desc", 30], {
+      pageParams: [0],
+      pages: [{ insights: { totalRatings: 0, distribution: [] }, items: { content: [], last: true } }],
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <YourRatingsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("No ratings yet")).toBeTruthy();
+    const metric = screen.getByRole("group", { name: "Rated 8+" });
+    expect(within(metric).getByText("—")).toBeTruthy();
   });
 
   test("renders rated movies as a poster grid with stats", () => {
