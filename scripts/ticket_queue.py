@@ -65,13 +65,21 @@ def plan(trees, issues, prs):
         slots[slot] = tree
 
     ready = []
-    for issue in sorted(issues, key=lambda item: item["number"]):
+    for issue in issues:
         labels = {label["name"].lower() for label in issue["labels"]}
         if "agent-ready" not in labels or labels & BLOCKED or issue["assignees"]:
             continue
         if issue["number"] not in claimed:
             ready.append(issue)
+    ready.sort(key=lambda item: (priority(item), item["number"]))
     return slots, ready
+
+
+def priority(issue):
+    labels = {label["name"].lower() for label in issue["labels"]}
+    if "priority-p0" in labels:
+        return 0
+    return 2 if "priority-p2" in labels else 1
 
 
 def github(kind, fields):
@@ -193,7 +201,9 @@ def main():
                 print(f"{slot:02} · available")
         print(f"Ready ({len(ready)})")
         for issue in ready:
-            print(f"  #{issue['number']} {' '.join(issue['title'].split())}")
+            print(
+                f"  P{priority(issue)} #{issue['number']} {' '.join(issue['title'].split())}"
+            )
         if args.prepare is not None:
             selected = next((i for i in ready if i["number"] == args.prepare), None)
             if not free or not selected:

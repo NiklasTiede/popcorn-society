@@ -29,6 +29,16 @@ class TicketQueueTests(unittest.TestCase):
         _, ready = queue.plan([], issues, [])
         self.assertEqual([i["number"] for i in ready], [3, 8])
 
+    def test_maintainer_priority_precedes_issue_number(self):
+        issues = [
+            ticket(1, "agent-ready", "priority-p2"),
+            ticket(3, "agent-ready"),
+            ticket(7, "agent-ready", "priority-p0"),
+            ticket(4, "priority-p0"),
+        ]
+        _, ready = queue.plan([], issues, [])
+        self.assertEqual([i["number"] for i in ready], [7, 3, 1])
+
     def test_skip_existing_pr_and_linked_work(self):
         prs = [{"closingIssuesReferences": [{"number": 8}]}]
         trees = [dict(branch="refs/heads/other", linkedIssue=7), tree(1, 6)]

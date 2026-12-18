@@ -50,9 +50,23 @@ The board compares each local active worktree to its Orca base or the default re
 branch. It includes untracked files. Check both diffs for each OVERLAP before
 integrating. Shared paths can represent independent changes on different lines.
 
+On a new machine, clone the repository, install the tools listed above, sign in
+to GitHub CLI and Codex, then import the clone into Orca. Keep master in the
+primary checkout. From that checkout, create a separate coordinator once per clone.
+
+```sh
+git fetch origin
+orca worktree create --name coordinator --branch feature/popcorn-coordinator --base-branch origin/master --no-parent --setup run
+orca worktree set --worktree branch:feature/popcorn-coordinator --display-name "00 · Popcorn Coordinator"
+```
+
+Open the coordinator in Orca and verify `make doctor`, `make queue` and `make board`.
+Keep the chat in the center, Source Control on the right and a terminal and
+browser in tabs for each ticket. Enable notifications for decisions and failures.
+
 For three stable ticket positions choose **Group by → None** and **Sort by → Name**
 in the Orca workspace options. Pin `00 · Popcorn Coordinator`, expand its children
-and filter completed workspaces out of the daily view. These preferences are local.
+and enable **Hide default branch**. Keep CLI-created workspaces visible. These preferences are local.
 Keep the coordinator across batches. Close a chat tab to leave a conversation.
 Deleting a workspace can also remove its checkout and branch.
 
@@ -61,8 +75,16 @@ Deleting a workspace can also remove its checkout and branch.
 Use an authenticated GitHub CLI pointed at the same repository as origin. Run
 `make queue` to inspect the three positions and eligible issues, then `make board`
 to check actual activity and changed paths. Empty positions appear in the CLI only.
-The queue uses issue number order. The coordinator chooses independent work after
+The queue sorts by maintainer labels
+`priority-p0` (urgent), `priority-p1` (normal, default), `priority-p2` (low),
+then issue number. Form answers are suggestions. Apply one priority label at triage. The coordinator chooses independent work after
 checking dependencies, affected paths and a concrete acceptance test.
+
+Use a GitHub Project board with Backlog, Ready, In Progress, AI Review,
+Human Review and Done. Track the issue through these stages manually. Add
+`agent-ready` only when dependencies are resolved and remove it on assignment.
+Moving a card alone does not authorize work. Use `backend`, `frontend`,
+`concierge` and `infrastructure` to identify affected areas.
 
 1. Create issues with the Development ticket form. A maintainer adds the
    `agent-ready` label after triage. Create this label in GitHub before first use.
