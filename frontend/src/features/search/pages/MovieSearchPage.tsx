@@ -3,6 +3,7 @@ import Stack from "@mui/material/Stack";
 import { useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { searchQueries } from "../api/searchQueries";
+import SearchComparison from "../components/SearchComparison";
 import SearchEmptyState from "../components/SearchEmptyState";
 import SearchFilterBar from "../components/SearchFilterBar";
 import SearchHeader from "../components/SearchHeader";
@@ -98,6 +99,7 @@ const MovieSearchPage = () => {
 
         {movies.length > 0 && (
           <>
+            <SearchComparison movies={movies} />
             {view === "grid" ? (
               <SearchMovieGrid movies={movies} />
             ) : (
