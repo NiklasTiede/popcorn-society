@@ -10,6 +10,10 @@ coordinator workspace. Use the lifecycle and CLI examples in
 diff summaries, including untracked files. Compare stacked branches to their actual base.
 Report the owner, stage, evidence and next decision in a short table.
 
+Check `make dispatcher-preview` before manual assignment. With the timer active,
+`agent-ready` plus acceptance criteria and Automatic dispatch paths opts into
+automatic local implementation. Leave paths blank for manual exploration.
+
 For requested parallel work, define a concrete acceptance check and disjoint paths per
 ticket. Use the documented `--prepare` command for eligible GitHub tickets. For requested guided exploration use `--explore` instead, which starts
 one interactive planning chat after setup. Use explicit

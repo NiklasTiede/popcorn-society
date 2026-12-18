@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from ticket_queue import SLOTS, github, plan, priority, snapshot
-from workspace import orca
+from workspace import COMMON, orca
 
 STATUS = Path(".dev/coordinator.json")
 
@@ -88,6 +88,18 @@ def collect():
     )
 
 
+def attention(data):
+    if "error" in data:
+        return {"monitor"}
+    return ({"dispatcher"} if data.get("dispatcher_alert") else set()) | {
+        (row["slot"], row.get("issue"), row.get("ci"), row.get("review"))
+        for row in data["slots"]
+        if row["status"] == "in-review"
+        or row.get("ci") == "failed"
+        or row.get("review") == "CHANGES_REQUESTED"
+    }
+
+
 def tick():
     # Bound a stalled CLI and keep provider output out of the persistent status file.
     try:
@@ -100,11 +112,33 @@ def tick():
         )
     except (subprocess.SubprocessError, OSError, ValueError) as exc:
         data = {"error": type(exc).__name__}
+    dispatch = COMMON / "popcorn-dispatch/status"
+    if dispatch.exists() and dispatch.read_text().startswith(
+        ("Paused", "Check dispatcher")
+    ):
+        data["dispatcher_alert"] = True
     data["checked"] = datetime.now(timezone.utc).isoformat()
     STATUS.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=STATUS.parent, mode="w", delete=False) as out:
         json.dump(data, out, indent=2)
+    try:
+        previous = attention(json.loads(STATUS.read_text()))
+    except (OSError, ValueError, KeyError, TypeError):
+        previous = set()
     os.replace(out.name, STATUS)
+    if sys.platform == "darwin" and attention(data) - previous:
+        try:
+            subprocess.run(
+                [
+                    "/usr/bin/osascript",
+                    "-e",
+                    'display notification "Review, CI oder Dienste prüfen · make coordinator-status" with title "Popcorn Society"',
+                ],
+                timeout=5,
+                stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     return int("error" in data)
 
 
@@ -134,6 +168,14 @@ def show():
         "Ready",
         ", ".join(f"P{i['priority']} #{i['issue']}" for i in data["ready"]) or "—",
     )
+    status = COMMON / "popcorn-dispatch/status"
+    if status.exists():
+        checked = datetime.fromtimestamp(status.stat().st_mtime).astimezone()
+        print(
+            "Last dispatcher result",
+            checked.isoformat(timespec="seconds"),
+            status.read_text().strip(),
+        )
     return int(stale)
 
 

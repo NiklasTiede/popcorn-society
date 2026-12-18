@@ -12,18 +12,21 @@ from workspace import orca
 
 LABEL = "app.popcornsociety.coordinator"
 DOMAIN = f"gui/{os.getuid()}"
-PLIST = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
-DIRECTORY = Path.home() / "Library/Application Support" / LABEL
 
 
 def configure(action):
+    dispatcher = action.startswith("dispatcher-")
+    action = action.removeprefix("dispatcher-")
+    label = LABEL + (".dispatcher" if dispatcher else "")
+    plist = Path.home() / "Library/LaunchAgents" / (label + ".plist")
+    directory = Path.home() / "Library/Application Support" / label
     if sys.platform != "darwin":
         raise SystemExit(
             "Requires macOS. Use make coordinator-refresh on other systems."
         )
-    target = f"{DOMAIN}/{LABEL}"
+    target = f"{DOMAIN}/{label}"
     if action == "stop":
-        if not PLIST.exists():
+        if not plist.exists():
             return
         if (
             subprocess.run(
@@ -32,11 +35,11 @@ def configure(action):
             == 0
         ):
             subprocess.run(["launchctl", "bootout", target], check=True)
-        PLIST.unlink()
+        plist.unlink()
         return
-    if PLIST.exists():
+    if plist.exists():
         raise SystemExit(
-            "Already installed. Run make coordinator-stop before reinstalling."
+            "Already installed. Stop the corresponding timer before reinstalling."
         )
     current = orca("worktree", "current")["worktree"]
     if (
@@ -45,35 +48,42 @@ def configure(action):
     ):
         raise SystemExit("Install from the coordinator workspace.")
     paths = []
-    for tool in ("orca", "gh", "git"):
+    tools = ["orca", "gh", "git"]
+    if dispatcher:
+        tools.extend(["docker", "java", "node", "yarn", "uv", "make"])
+    for tool in tools:
         exe = shutil.which(tool)
         if not exe:
             raise SystemExit(f"Missing {tool}")
         paths.append(str(Path(exe).parent))
-    DIRECTORY.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for name in ("coordinator.py", "ticket_queue.py", "workspace.py"):
-        shutil.copyfile(Path(__file__).with_name(name), DIRECTORY / name)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for name in ("coordinator.py", "ticket_queue.py", "workspace.py", "dispatcher.py"):
+        shutil.copyfile(Path(__file__).with_name(name), directory / name)
     config = dict(
-        Label=LABEL,
+        Label=label,
         WorkingDirectory=str(Path.cwd()),
         ProgramArguments=[
             sys.executable,
             "-Es",
-            str(DIRECTORY / "coordinator.py"),
-            "tick",
+            str(directory / ("dispatcher.py" if dispatcher else "coordinator.py")),
+            "run" if dispatcher else "tick",
         ],
-        EnvironmentVariables={"PATH": os.pathsep.join(paths + ["/usr/bin", "/bin"])},
+        EnvironmentVariables={
+            "PATH": os.pathsep.join(paths + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"])
+        },
         StartInterval=60,
         RunAtLoad=True,
         ProcessType="Background",
     )
-    PLIST.parent.mkdir(parents=True, exist_ok=True)
-    with PLIST.open("xb") as handle:
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    with plist.open("xb") as handle:
         plistlib.dump(config, handle)
-    subprocess.run(["launchctl", "bootstrap", DOMAIN, str(PLIST)], check=True)
+    subprocess.run(["launchctl", "bootstrap", DOMAIN, str(plist)], check=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["install", "stop"])
+    parser.add_argument(
+        "action", choices=["install", "stop", "dispatcher-install", "dispatcher-stop"]
+    )
     configure(parser.parse_args().action)

@@ -423,6 +423,13 @@ coordinator-refresh: ## refresh slot status without starting agents
 	python3 scripts/coordinator.py tick
 	$(MAKE) coordinator-status
 
+.PHONY: dispatcher-install dispatcher-stop dispatcher-preview dispatcher-resume
+dispatcher-install dispatcher-stop: ## manage the automatic Orca worker timer
+	python3 scripts/coordinator_service.py $@
+
+dispatcher-preview dispatcher-resume: ## inspect the next assignment or clear a failed attempt
+	python3 scripts/dispatcher.py $(@:dispatcher-%=%)
+
 ##@ Docker housekeeping
 
 .PHONY: docker-show docker-clean

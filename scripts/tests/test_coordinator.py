@@ -64,7 +64,8 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual((slot["ci"], slot["review"]), ("passed", "APPROVED"))
 
     @patch("builtins.print")
-    def test_stale_and_timeout_invalidate_ready_status(self, output):
+    @patch.object(monitor.subprocess, "run")
+    def test_stale_and_timeout_invalidate_ready_status(self, run, output):
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch.object(monitor, "STATUS", Path(tmp) / "status"),

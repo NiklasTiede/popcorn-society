@@ -80,6 +80,13 @@ def plan(trees, issues, prs):
         if tree["workspaceStatus"] == "completed":
             completed.append((slot, tree))
             continue
+        # A reviewed workspace may still be listed after its PR merged.
+        if (
+            tree["workspaceStatus"] == "in-review"
+            and tree.get("linkedPR")
+            and merged_and_clean(tree)
+        ):
+            continue
         if slot in slots:
             raise SystemExit(f"Two active workspaces in slot {slot}. Resolve manually.")
         slots[slot] = tree

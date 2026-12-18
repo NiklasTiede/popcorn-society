@@ -139,6 +139,51 @@ It leaves the snapshot and script copies in place. The timer uses copies in
 `~/Library/Application Support/app.popcornsociety.coordinator`. Stop and
 reinstall it after changing the monitor, queue or workspace scripts.
 
+### Automatic ticket dispatch
+
+From the coordinator, use `make dispatcher-preview` to see the next assignment.
+`make dispatcher-install` enables a separate macOS login timer. It polls every
+60 seconds and starts at most one interactive Codex chat per poll, up to three
+occupied slots. Workers consume model quota. `make dispatcher-stop` disables
+future starts and leaves existing chats and worktrees intact. Stop and reinstall
+both timers after changing their scripts.
+
+Only add `agent-ready` to reviewed tickets whose authors and editors you trust.
+An editor can change the scope while the label is present. Remove the label
+before revising a ticket. The normal queue filters still apply. To opt in, include
+these two sections in the issue body, matching the Development ticket form.
+
+```markdown
+### Acceptance criteria
+
+A missing movie returns 404 in the catalog integration test.
+
+### Automatic dispatch paths
+
+src/main/java/app/popcornsociety/catalog
+src/test/java/app/popcornsociety/catalog
+```
+
+Use one repository-relative file or directory per line, including tests.
+Leave the paths blank for manual handoff. The dispatcher checks for nonempty
+criteria and compares path prefixes against reservations and local changes.
+It cannot infer dependencies or enforce filesystem boundaries. A manual active
+slot without a known scope pauses new assignments. The dispatcher checks the
+queue again after setup and doctor. Workers plan, implement and verify locally.
+Review publication and merge separately. Link the PR in the worker as above.
+Once an in-review or completed checkout passes the merge and cleanliness checks,
+the position is available again. The old checkout and its Orca status remain.
+
+Use `make coordinator-status` for the last poll time and result. The monitor
+requests macOS notifications for new review or CI problems, paused dispatch
+and monitor errors. Notification delivery depends on local settings.
+After interrupted setup or uncertain launch inspect `make board`, the child
+and its chats. Resolve the problem before `make dispatcher-resume` clears
+the pause. This does not restart a worker. The Git common directory stores
+reservations under `popcorn-dispatch/` by issue number to prevent automatic
+restarts even after workspace removal. Handle reopened tickets manually.
+Run only one coordinator per repository. Locks and reservations are local.
+
 ## Independent review
 
 1. Run `make check-changed` and the appropriate broader gates. Commit the intended

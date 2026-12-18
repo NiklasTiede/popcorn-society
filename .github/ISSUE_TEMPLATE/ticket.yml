@@ -22,6 +22,11 @@ body:
       description: List affected modules, shared contracts, blockers and exclusions.
     validations:
       required: true
+  - type: textarea
+    id: dispatch
+    attributes:
+      label: Automatic dispatch paths
+      description: Optional. With agent-ready this opts into automatic implementation. Enter one repository-relative file or directory per line, including tests. No globs. Leave blank for manual work.
   - type: dropdown
     id: priority
     attributes:
