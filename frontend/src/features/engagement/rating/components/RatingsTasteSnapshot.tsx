@@ -107,8 +107,10 @@ const RatingsTasteSnapshot = ({ insights }: RatingsTasteSnapshotProps) => {
   );
 };
 
-function formatImdbDifference(difference: number | undefined) {
-  if (difference === undefined) return "Rate more movies to compare your taste with IMDb.";
+function formatImdbDifference(difference: number | null | undefined) {
+  if (difference === null || difference === undefined) {
+    return "Rate more movies to compare your taste with IMDb.";
+  }
   if (difference === 0) return "Your ratings closely match IMDb on average.";
   const direction = difference > 0 ? "higher" : "lower";
   return `You rate movies ${Math.abs(difference).toFixed(1)} points ${direction} than IMDb on average.`;

@@ -48,20 +48,23 @@ const removeMovieFromLibrary = (
   movieId: number,
 ): InfiniteData<RatingLibraryResponse> => ({
   ...data,
-  pages: data.pages.map((page) =>
-    page.items
-      ? {
-          ...page,
-          items: {
-            ...page.items,
-            content: (page.items.content ?? []).filter(
-              (item) => (item.movieId ?? item.movie?.id) !== movieId,
-            ),
-            totalElements: Math.max((page.items.totalElements ?? 1) - 1, 0),
-          },
-        }
-      : page,
-  ),
+  pages: data.pages.map((page) => {
+    if (!page.items) return page;
+
+    const total = page.items.totalElements ?? page.insights?.totalRatings ?? 1;
+    const totalElements = Math.max(total - 1, 0);
+    return {
+      ...page,
+      ...(totalElements === 0 && { insights: { totalRatings: 0 } }),
+      items: {
+        ...page.items,
+        content: (page.items.content ?? []).filter(
+          (item) => (item.movieId ?? item.movie?.id) !== movieId,
+        ),
+        totalElements,
+      },
+    };
+  }),
 });
 
 export const removeRatingMutationOptions = ({
