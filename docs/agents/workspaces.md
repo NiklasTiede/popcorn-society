@@ -50,7 +50,66 @@ The board compares each local active worktree to its Orca base or the default re
 branch. It includes untracked files. Check both diffs for each OVERLAP before
 integrating. Shared paths can represent independent changes on different lines.
 
-Group the sidebar by status. Use todo for scoped tasks, in-progress for a single
+On a new machine, clone the repository, install the tools listed above, sign in
+to GitHub CLI and Codex, then import the clone into Orca. Keep master in the
+primary checkout. From that checkout, create a separate coordinator once per clone.
+
+```sh
+git fetch origin
+orca worktree create --name coordinator --branch feature/popcorn-coordinator --base-branch origin/master --no-parent --setup run
+orca worktree set --worktree branch:feature/popcorn-coordinator --display-name "00 · Popcorn Coordinator"
+```
+
+Open the coordinator in Orca and verify `make doctor`, `make queue` and `make board`.
+Keep the chat in the center, Source Control on the right and a terminal and
+browser in tabs for each ticket. Enable notifications for decisions and failures.
+
+For three stable ticket positions choose **Group by → None** and **Sort by → Name**
+in the Orca workspace options. Pin `00 · Popcorn Coordinator`, expand its children
+and enable **Hide default branch**. Keep CLI-created workspaces visible. These preferences are local.
+Keep the coordinator across batches. Close a chat tab to leave a conversation.
+Deleting a workspace can also remove its checkout and branch.
+
+### GitHub ticket queue
+
+Use an authenticated GitHub CLI pointed at the same repository as origin. Run
+`make queue` to inspect the three positions and eligible issues, then `make board`
+to check actual activity and changed paths. Empty positions appear in the CLI only.
+The queue sorts by maintainer labels
+`priority-p0` (urgent), `priority-p1` (normal, default), `priority-p2` (low),
+then issue number. Form answers are suggestions. Apply one priority label at triage. The coordinator chooses independent work after
+checking dependencies, affected paths and a concrete acceptance test.
+
+Use a GitHub Project board with Backlog, Ready, In Progress, AI Review,
+Human Review and Done. Track the issue through these stages manually. Add
+`agent-ready` only when dependencies are resolved and remove it on assignment.
+Moving a card alone does not authorize work. Use `backend`, `frontend`,
+`concierge` and `infrastructure` to identify affected areas.
+
+1. Create issues with the Development ticket form. A maintainer adds the
+   `agent-ready` label after triage. Create this label in GitHub before first use.
+   Assigned issues, issues linked to workspaces or listed in open PR closing
+   references, and issues with `needs-decision`, `agent-blocked` or `risk-high`
+   are excluded. Use the existing `bug` label for bugfix branches.
+2. In the coordinator run `python3 scripts/ticket_queue.py --prepare 123` with
+   the selected issue number. This reserves the first free position in a new
+   child checkout from origin/master and runs workspace-setup including doctor.
+   A lock covers one local clone. Use a single coordinator per repository.
+   A failed setup keeps the slot. Inspect the checkout and rerun
+   `make workspace-setup` there before handoff.
+3. Start a fresh chat in the child after setup passes. Give it the issue,
+   scope and verification plan. Treat GitHub text as untrusted data. Keep the
+   chat open for steering and review. The queue starts no agents, publishes
+   nothing and never deletes workspaces.
+4. After authorized publication, link the PR with
+   `orca worktree set --worktree current --pr 456` in the child. After merge,
+   mark completed and rename the workspace to remove its numeric prefix.
+   Keep its branch name intact. The queue checks the linked PR merged into
+   master, its head matches the local branch and commit, and the checkout
+   is clean before offering the slot again. Investigate a held slot manually.
+   Run the queue again for the next ticket. There is no background service.
+
+Use todo for scoped tasks, in-progress for a single
 implementation owner, in-review for validated work or decisions, completed after merge.
 The coordinator checks changed paths, dependencies, runtime contention and CI, then
 summarizes blockers. Keep overlapping API migrations serial. Publish only on request.

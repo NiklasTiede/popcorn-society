@@ -408,6 +408,10 @@ WORKSPACE_TASKS := review-feature board workspace-setup doctor dev-status dev-pr
 $(WORKSPACE_TASKS):
 	python3 scripts/workspace.py $@
 
+.PHONY: queue
+queue: ## show the three Orca ticket slots and eligible GitHub issues
+	python3 scripts/ticket_queue.py
+
 ##@ Docker housekeeping
 
 .PHONY: docker-show docker-clean
