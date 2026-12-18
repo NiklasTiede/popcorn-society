@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 from workspace import COMMON, orca, run
 
@@ -15,6 +16,16 @@ BRANCH = re.compile(r"refs/heads/(?:feature|bugfix)/slot-([123])-issue-(\d+)$")
 
 
 def merged_and_clean(tree):
+    try:
+        return verify_checkout(tree)
+    except (subprocess.CalledProcessError, OSError, ValueError):
+        print(
+            f"Cannot verify {tree['path']}. Keeping its slot reserved.", file=sys.stderr
+        )
+        return False
+
+
+def verify_checkout(tree):
     if not tree.get("linkedPR") or tree.get("hostId") != "local":
         return False
     path = Path(tree["path"])
@@ -55,6 +66,12 @@ def plan(trees, issues, prs):
         if tree.get("linkedIssue"):
             claimed.add(int(tree["linkedIssue"]))
         match = BRANCH.fullmatch(tree["branch"] or "")
+        # Keep the reservation through detached HEAD and temporary branch changes.
+        folder = Path(tree.get("path", "")).name
+        reserved = re.fullmatch(r"slot-([123])-issue-(\d+)", folder)
+        if reserved and match and reserved.groups() != match.groups():
+            raise SystemExit(f"Conflicting ticket identities in {folder}")
+        match = match or reserved
         if not match:
             continue
         slot, number = map(int, match.groups())
@@ -110,8 +127,20 @@ def snapshot():
     refs = subprocess.check_output(
         ["git", "worktree", "list", "--porcelain"], text=True
     )
+    paths = {
+        Path(tree["path"]).resolve() for tree in trees if tree.get("hostId") == "local"
+    }
     visible = {tree["branch"] for tree in trees}
     for line in refs.splitlines():
+        if line.startswith("worktree "):
+            path = Path(line[9:])
+            if (
+                re.fullmatch(r"slot-[123]-issue-\d+", path.name)
+                and path.resolve() not in paths
+            ):
+                raise SystemExit(
+                    f"Inspect hidden ticket worktree before continuing: {path}"
+                )
         if (
             line.startswith("branch ")
             and BRANCH.fullmatch(line[7:])

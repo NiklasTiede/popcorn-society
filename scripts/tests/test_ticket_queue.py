@@ -93,6 +93,26 @@ class TicketQueueTests(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "Incomplete Orca inventory"):
                     queue.snapshot()
 
+    def test_detached_ticket_retains_slot(self):
+        child = dict(tree(2, 8), branch=None, path="/tmp/slot-2-issue-8")
+        slots, ready = queue.plan([child], [ticket(8, "agent-ready")], [])
+        self.assertEqual(slots, {2: child})
+        self.assertFalse(ready)
+
+    def test_unavailable_pr_only_blocks_its_slot(self):
+        child = dict(tree(2, 8, "completed"), path="/tmp/slot-2-issue-8")
+        with (
+            patch.object(
+                queue,
+                "verify_checkout",
+                side_effect=subprocess.CalledProcessError(1, "gh"),
+            ),
+            patch.object(sys, "stderr"),
+        ):
+            slots, ready = queue.plan([child], [ticket(9, "agent-ready")], [])
+        self.assertEqual(slots, {2: child})
+        self.assertEqual(ready[0]["number"], 9)
+
     def test_conflicting_slots_stop_planning(self):
         with self.assertRaises(SystemExit):
             queue.plan([tree(2, 3), tree(2, 4)], [], [])
