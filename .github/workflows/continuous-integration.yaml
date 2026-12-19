@@ -151,13 +151,13 @@ jobs:
       - name: Build
         run: yarn build
 
-      - name: Chrome search smoke with local fixtures
+      - name: Chrome desktop and mobile search with local fixtures
         if: github.event_name == 'pull_request'
         env:
           ADE_BROWSER_PORT: '13104'
           ADE_PREVIEW: '1'
           ADE_STRICT_BROWSER: '1'
-        run: yarn playwright test e2e/movie-search.spec.ts --grep "opens a movie detail page" --workers=1
+        run: yarn playwright test e2e/movie-search.spec.ts --workers=1
 
       - name: Build frontend runtime image
         working-directory: .
@@ -240,6 +240,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Test ticket automation and isolated Compose configuration
+        run: make test-orchestrator
 
       - name: Set up kubectl
         uses: azure/setup-kubectl@v5

@@ -120,6 +120,9 @@ Infrastructure:
 - In a new worktree run `make workspace-setup` once (automatic with the Orca setup hook).
   Read `make dev-status` for the ports. Use `make dev-preview` for fixture search.
 - Use `make check-fast` while editing and `make check-changed` before handoff.
+  On numbered ticket branches commit locally and run `make verify-ticket` as the final gate.
+  Use `make isolated-up` and `make isolated-backend` for real ticket data. For browser
+  journeys record the Chrome walkthrough with `make record-acceptance` before verification.
   Set `BASE` to the parent branch for stacked work. Run the appropriate broader checks below.
 - Use `make board` for status and overlapping paths. For a requested independent review
   on committed changes use `make review-feature BASE=<target>` and triage the report.

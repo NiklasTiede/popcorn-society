@@ -34,6 +34,41 @@ def checks(pr):
     return "pending"
 
 
+def verification(tree):
+    if tree.get("hostId") != "local" or not tree.get("path"):
+        return "unavailable"
+    path = Path(tree["path"])
+    report = path / ".dev/ticket.json"
+    try:
+        if not report.is_file():
+            return "missing"
+        data = json.loads(report.read_text())
+        if data.get("result") in ("failed", "running"):
+            return data["result"]
+        if (
+            data.get("result") != "passed"
+            or not data.get("checks")
+            or any(value != "passed" for value in data["checks"].values())
+        ):
+            return "invalid"
+
+        def git(*args):
+            return subprocess.check_output(
+                ["git", *args], cwd=path, text=True, stderr=subprocess.DEVNULL
+            ).strip()
+
+        if (
+            data.get("issue") != tree.get("linkedIssue")
+            or data.get("head") != git("rev-parse", "HEAD")
+            or data.get("base") != git("rev-parse", "origin/master")
+            or git("status", "--porcelain", "--untracked-files=all")
+        ):
+            return "stale"
+        return "passed"
+    except (OSError, ValueError, AttributeError, subprocess.CalledProcessError):
+        return "unavailable"
+
+
 def summarize(trees, agents, issues, prs):
     slots, ready = plan(trees, issues, prs)
     result = []
@@ -48,6 +83,7 @@ def summarize(trees, agents, issues, prs):
         entry = dict(
             slot=slot,
             status=tree["workspaceStatus"],
+            verification=verification(tree),
             issue=tree.get("linkedIssue"),
             agents=[a["state"] for a in workers],
         )
@@ -159,6 +195,8 @@ def show():
         parts = [f"{row['slot']:02}", row["status"]]
         if "agents" in row:
             parts += [f"#{row['issue']}", ", ".join(row["agents"]) or "no chat"]
+        if "verification" in row:
+            parts.append("local " + row["verification"])
         if "pr" in row:
             parts += [f"PR #{row['pr']}", row["ci"], row.get("review") or ""]
             if row.get("draft"):

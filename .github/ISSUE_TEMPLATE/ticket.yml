@@ -27,6 +27,11 @@ body:
     attributes:
       label: Automatic dispatch paths
       description: Optional. With agent-ready this opts into automatic implementation. Enter one repository-relative file or directory per line, including tests. No globs. Leave blank for manual work.
+  - type: input
+    id: journey
+    attributes:
+      label: Browser journey
+      description: Required for automatic frontend work. Enter the name of the relevant frontend/e2e spec without .spec.ts, for example movie-search.
   - type: dropdown
     id: priority
     attributes:

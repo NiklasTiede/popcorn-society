@@ -24,6 +24,58 @@ Run each service in a separate terminal and use Ctrl-C to stop it.
   and generated client. For intentional changes pass the printed backend URL as
   `POPCORN_SOCIETY_OPENAPI_BASE_URL` to the spec update command in verification.md.
 
+## Isolated runtime for ticket work
+
+Use the following sequence for each ticket that needs real data. Run from its
+worktree, with Docker Compose supporting `!override` and `!reset`.
+
+1. Run `make isolated-config` and `make isolated-up`. This starts PostgreSQL,
+   OpenSearch, RustFS and bucket initialization with project-specific named
+   volumes and a separate bridge. Published ports are loopback only, at offsets
+   5, 6 and 7 in the worktree block. The project ID derives from the checkout
+   path. Reusing that path reuses its data. Never copy .dev between checkouts.
+2. In another terminal start `make isolated-backend`. Wait for migrations and
+   readiness. The dev profile runs with Spring Compose discovery disabled.
+   For embeddings use the existing read-only inference endpoint on port 8082.
+3. On a new stack run `make isolated-seed` after readiness. This reapplies
+   local demo accounts (including their demo credentials), inserts two fixture
+   films without overwriting existing movies and queues the initial index if
+   absent. It does not provide a full catalog or poster assets.
+4. Start `make dev-concierge` for fake voice/model endpoints and
+   `make isolated-web` for interactive testing. Use the displayed local URL
+   in a fresh Chrome session per ticket. Do not share browser profiles.
+5. Stop the foreground processes with Ctrl-C. Run `make isolated-stop`
+   before removing a checkout. Volumes are retained. Never use shared seed
+   or reindex commands in this flow.
+
+The default dev commands still target shared services. Only one shared backend
+can run at a time. Limit concurrent isolated stacks to available Docker memory.
+
+## Ticket handoff
+
+For automatic frontend work include a **Browser journey** field with a spec name
+such as `movie-search`. Choose or add a relevant spec with desktop and mobile
+coverage. A backend ticket can opt in as well. Use a journey with no deliberately
+injected server failures for strict diagnostics. A stubbed Playwright flow only
+proves the frontend behavior it exercises.
+
+1. Commit the scoped change locally on its numbered ticket branch. Keep the
+   workspace clean. For API or full-stack changes run the isolated backend.
+2. For a browser journey use Chrome interactively to check a real user action
+   and an edge case such as reloading. Record the outcome without private data
+   using `make record-acceptance`. The observation is self-reported, bound to
+   HEAD and the journey. Use real services when the change crosses the API.
+3. Run `make verify-ticket`. It checks paths against the original reservation
+   or the current GitHub ticket for a manually prepared branch, then runs
+   `check-changed` plus Gradle check, frontend lint/build, automation tests,
+   OpenAPI drift for API/web contracts and strict Chrome tests as applicable.
+   For optional browser work supply the same JOURNEY to both commands.
+   Screenshots, diagnostics and any failure traces stay local under .dev.
+4. Check `.dev/ticket.json` and `make coordinator-refresh`. A missing, failed,
+   stale or running report requires investigation. Refresh origin/master before
+   final review. Repeat after a commit, base change or dirty checkout. The local
+   report is evidence for review. It does not authorize publication or merge.
+
 ## Handoff
 
 `make check-fast` selects by deployable. `make check-changed` adds frontend tests and

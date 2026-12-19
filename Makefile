@@ -383,6 +383,22 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
+ISOLATED_TASKS := isolated-up isolated-stop isolated-seed isolated-backend isolated-web isolated-config
+.PHONY: $(ISOLATED_TASKS) verify-ticket record-acceptance test-orchestrator
+$(ISOLATED_TASKS): ## run worktree-local services
+	python3 scripts/isolated.py $(@:isolated-%=%)
+
+test-orchestrator: ## check local automation and isolated Compose configuration
+	python3 -m unittest discover -s scripts/tests
+	$(MAKE) isolated-config
+
+record-acceptance: ## record an exploratory Chrome walkthrough for HEAD
+	python3 scripts/verify_ticket.py record
+
+verify-ticket: ## verify a ticket and record commit-specific evidence
+	python3 scripts/verify_ticket.py
+
+
 .PHONY: quality-check quality-prune
 quality-check: ## reject new or stale frontend baseline entries
 	python3 scripts/frontend_quality.py

@@ -20,6 +20,9 @@ one interactive planning chat after setup. Use explicit
 feature/ or bugfix/ branches and the current coordinator as parent.
 Wait for each setup to pass doctor before launching a worker. Prefer fixture previews
 and headless Chrome. Only one workspace may run the shared development backend.
+For real-data tickets use the isolated runtime in docs/agents/workspaces.md.
+Before recommending publication check the current commit, scoped diff and
+ticket verification report. Inspect browser evidence on interactive features.
 When requested, run `make review-feature BASE=<target>` on a clean committed
 worktree for an independent Codex review. Read the resulting report, verify each
 finding and rerun affected checks. A generated report is not merge approval. Verify failing checks and overlapping

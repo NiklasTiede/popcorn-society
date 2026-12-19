@@ -1,0 +1,143 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import coordinator as monitor  # noqa: E402
+import dispatcher  # noqa: E402
+import isolated  # noqa: E402
+import verify_ticket as ticket  # noqa: E402
+
+
+class TicketChecks(unittest.TestCase):
+    def test_exact_scope_even_for_deleted_or_similarly_named_files(self):
+        for files in ([], ["src/web2/file"], ["src/web/a", "other"]):
+            with self.assertRaises(SystemExit):
+                ticket.plan(files, ["src/web"], "")
+        self.assertIn("backend", dict(ticket.plan(["src/web/a"], ["src/web"], "")))
+
+    def test_full_stack(self):
+        checks = dict(
+            ticket.plan(
+                ["src/main/java/x/web/Movies.java", "frontend/search.ts"],
+                ["src", "frontend"],
+                "movie-search",
+            )
+        )
+        self.assertEqual(
+            set(checks),
+            {"diff", "changed", "backend", "api", "lint", "build", "chrome"},
+        )
+
+    def test_no_silent_browser_fallback(self):
+        for value in ("", "../x", "missing-spec", "movie-search --list"):
+            with self.assertRaises(SystemExit):
+                ticket.plan(["frontend/a"], ["frontend"], value)
+        body = "### Acceptance criteria\nTest\n### Automatic dispatch paths\nfrontend/a"
+        self.assertFalse(dispatcher.scope(dict(body=body)))
+        self.assertEqual(
+            dispatcher.scope(dict(body=body + "\n### Browser journey\nmovie-search")),
+            ["frontend/a"],
+        )
+
+    def test_both_projects_must_supply_clean_screenshots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("desktop-chromium", "mobile-chromium"):
+                with self.assertRaises(SystemExit):
+                    ticket.browser_evidence(root)
+                path = root / name
+                path.mkdir()
+                result = dict(
+                    project=name,
+                    status="passed",
+                    errors=[],
+                    requests=[],
+                    consoleErrors=[],
+                )
+                (path / "diagnostics.json").write_text(json.dumps(result))
+                (path / "screen.png").touch()
+            self.assertEqual(len(ticket.browser_evidence(root)), 4)
+            result["requests"] = ["500 /movies"]
+            (path / "diagnostics.json").write_text(json.dumps(result))
+            with self.assertRaises(SystemExit):
+                ticket.browser_evidence(root)
+
+    def test_report_bound_to_clean_head_and_base(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, {"JOURNEY": ""}),
+        ):
+            file = Path(tmp) / ".dev/ticket.json"
+            tree = dict(path=tmp, linkedIssue=42, hostId="local")
+            with (
+                patch.object(ticket, "REPORT", file),
+                patch.object(ticket, "reservation", return_value=(42, ["docs"], "")),
+                patch.object(
+                    ticket, "snapshot", return_value={"head": "a", "base": "b"}
+                ) as snap,
+                patch.object(ticket.ws, "changed", return_value=["docs/x"]),
+                patch.object(ticket.ws, "run") as run,
+            ):
+                ticket.verify()
+                for outputs, state in [
+                    (["a", "b", ""], "passed"),
+                    (["a", "b", " M docs/x"], "stale"),
+                    (["x"], "stale"),
+                    (["a", "y"], "stale"),
+                ]:
+                    with patch.object(subprocess, "check_output", side_effect=outputs):
+                        self.assertEqual(monitor.verification(tree), state)
+                snap.side_effect = [
+                    {"head": "a", "base": "b"},
+                    {"head": "x", "base": "b"},
+                ]
+                with self.assertRaises(SystemExit):
+                    ticket.verify()
+                self.assertEqual(monitor.verification(tree), "failed")
+                snap.side_effect = None
+                run.side_effect = subprocess.CalledProcessError(1, "check")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    ticket.verify()
+                self.assertEqual(monitor.verification(tree), "failed")
+
+    def test_isolation_rejects_shared_volumes_or_public_bindings(self):
+        env = isolated.config({"frontend": 13100})
+        project = env["WS_PROJECT"]
+        services = {name: dict(ports=[]) for name in isolated.SERVICES}
+        for i, key in enumerate(isolated.SERVICES[:3]):
+            services[key]["ports"] = [
+                dict(host_ip="127.0.0.1", published=str(13105 + i))
+            ]
+        model = dict(
+            name=project,
+            services=services,
+            volumes={
+                v: dict(name=project + "-" + v) for v in ("db", "media", "search")
+            },
+            networks={"net": dict(name=project + "-network")},
+        )
+        isolated.validate(model, env)
+        model["volumes"]["db"]["name"] = "legacy"
+        with self.assertRaises(SystemExit):
+            isolated.validate(model, env)
+        model["volumes"]["db"]["name"] = project + "-db"
+        services[isolated.SERVICES[0]]["ports"][0]["host_ip"] = "0.0.0.0"
+        with self.assertRaises(SystemExit):
+            isolated.validate(model, env)
+
+    def test_isolated_backend_required(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(isolated, "STATE", Path(tmp)),
+            patch.object(isolated, "ensure_running"),
+        ):
+            with self.assertRaises(SystemExit):
+                isolated.ensure_backend({})
+            with isolated.backend_lock():
+                self.assertIsNone(isolated.backend_lock())

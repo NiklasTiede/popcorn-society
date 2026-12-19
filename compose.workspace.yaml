@@ -1,0 +1,38 @@
+# Use only via scripts/isolated.py with an explicit per-worktree project.
+services:
+  popcorn-society-postgresql:
+    container_name: !reset null
+    restart: "no"
+    ports: !override ["127.0.0.1:${WS_DB:?}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "myroot", "-d", "movie_db"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+  popcorn-society-opensearch:
+    container_name: !reset null
+    restart: "no"
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: !override ["127.0.0.1:${WS_SEARCH:?}:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 3s
+      timeout: 2s
+      retries: 60
+  popcorn-society-rustfs:
+    container_name: !reset null
+    restart: "no"
+    ports: !override ["127.0.0.1:${WS_MEDIA:?}:9000"]
+  popcorn-society-llama-cpp:
+    profiles: ["unused"]
+volumes:
+  popcorn-society-postgresql-data:
+    name: "${WS_PROJECT:?}-db"
+  popcorn-society-opensearch-data:
+    name: "${WS_PROJECT:?}-search"
+  popcorn-society-rustfs-data:
+    name: "${WS_PROJECT:?}-media"
+networks:
+  popcorn-society-network:
+    name: "${WS_PROJECT:?}-network"
