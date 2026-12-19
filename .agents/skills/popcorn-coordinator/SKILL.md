@@ -27,3 +27,7 @@ When requested, run `make review-feature BASE=<target>` on a clean committed
 worktree for an independent Codex review. Read the resulting report, verify each
 finding and rerun affected checks. A generated report is not merge approval. Verify failing checks and overlapping
 changes before proposing integration. Ask before publishing anything externally.
+
+Route planning to Product using docs/product/README.md. For dispatched tickets
+inspect the ai-review check and the matching report before handoff. After two
+corrections escalate outstanding findings to the user. Never auto-approve a PR.

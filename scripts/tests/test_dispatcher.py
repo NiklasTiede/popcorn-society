@@ -34,6 +34,32 @@ def child(slot, n):
 
 
 class DispatchTests(unittest.TestCase):
+    def test_product_does_not_consume_slot_or_hide_code_changes(self):
+        tree = dict(
+            child(1, 22), branch="refs/heads/feature/product-planning", linkedIssue=None
+        )
+        with patch.object(
+            d,
+            "changed",
+            side_effect=[
+                [],
+                ["docs/product/vision.md", ".agents/skills/popcorn-product/SKILL.md"],
+            ],
+        ):
+            selected, _ = d.select(self.current, [tree], [self.issue], [])
+            self.assertEqual(selected[0], 1)
+        with patch.object(d, "changed", side_effect=[[], ["scripts/workspace.py"]]):
+            self.assertIsNone(d.select(self.current, [tree], [self.issue], [])[0])
+
+    def test_product_branch_cannot_hide_slot_paths(self):
+        tree = dict(
+            child(1, 22),
+            branch="refs/heads/feature/product-planning",
+            path="/tmp/slot-1-issue-22",
+        )
+        d.claim(tree).write_text(json.dumps(dict(id=tree["id"], paths=["src/main"])))
+        self.assertIsNone(d.select(self.current, [tree], [self.issue], [])[0])
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

@@ -77,6 +77,7 @@ class TicketChecks(unittest.TestCase):
             tree = dict(path=tmp, linkedIssue=42, hostId="local")
             with (
                 patch.object(ticket, "REPORT", file),
+                patch.object(dispatcher, "STATE", Path(tmp) / "reservations"),
                 patch.object(ticket, "reservation", return_value=(42, ["docs"], "")),
                 patch.object(
                     ticket, "snapshot", return_value={"head": "a", "base": "b"}

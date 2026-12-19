@@ -173,6 +173,8 @@ cd frontend && yarn run updateOpenApiSpec && yarn run build:moviesGen
 
 ## Skill Selection
 
+- Plan features in the Product workspace with `popcorn-product` and `docs/product/README.md`.
+
 - Use task-specific skills when they add relevant guidance. For existing frontend work, use
   `popcorn-frontend-design` and preserve `docs/design.md` and the existing theme.
 - Superpowers and gstack workflows are opt-in for this repository: invoke them only when the user

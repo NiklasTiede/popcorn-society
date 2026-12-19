@@ -57,7 +57,14 @@ def configure(action):
             raise SystemExit(f"Missing {tool}")
         paths.append(str(Path(exe).parent))
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for name in ("coordinator.py", "ticket_queue.py", "workspace.py", "dispatcher.py"):
+    for name in (
+        "coordinator.py",
+        "ticket_queue.py",
+        "workspace.py",
+        "dispatcher.py",
+        "verify_ticket.py",
+        "ticket_review.py",
+    ):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     config = dict(
         Label=label,

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 import dispatcher
 import isolated
+import ticket_review
 import workspace as ws
 from ticket_queue import BRANCH
 
@@ -166,6 +167,20 @@ def verify():
             ):
                 raise SystemExit("Chrome walkthrough missing or stale")
             report["exploratory"] = note
+        claim = dispatcher.STATE / f"{number}.json"
+        if claim.exists():
+            stage = "ai-review"
+            report["checks"][stage] = "running"
+            write(REPORT, report)
+            criteria = json.loads(claim.read_text()).get("criteria")
+            if not criteria:
+                raise SystemExit(
+                    "No reserved acceptance criteria. Request manual review."
+                )
+            report["review"] = ticket_review.review(
+                ws.STATE, version, number, criteria, snapshot, write
+            )
+            report["checks"][stage] = "passed"
         stage = "revision"
         if snapshot() != version:
             raise SystemExit("Commit or base changed during verification")
