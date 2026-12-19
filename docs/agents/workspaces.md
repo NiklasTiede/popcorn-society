@@ -331,6 +331,6 @@ review after checks. This consumes tokens. The worker follows the launch prompt
 to inspect .dev/reviews/<issue>/, reproduce findings, add regression tests and
 recommit before rerunning verification. On older checkouts the launch prompt
 uses the installed verifier with the ticket's scripts on PYTHONPATH.
-Results are reused per HEAD and base. Three completed reviews allow two
-correction rounds. Stop for human review on ambiguity, exhausted budget or a
+Results are reused per HEAD and base. Three attempts allow at most two
+correction rounds. Stale or failed calls also consume an attempt. Stop for human review on ambiguity, exhausted budget or a
 tool error. Manual tickets still use make review-feature separately.

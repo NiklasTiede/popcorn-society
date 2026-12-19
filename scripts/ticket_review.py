@@ -79,18 +79,22 @@ def review(root, version, number, criteria, snapshot, write):
     with (folder / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         report = folder / f"{version['base']}-{version['head']}.json"
-        previous = list(folder.glob("*.json"))
+        attempts = max(
+            len(list(folder.glob("*.json"))),
+            max((int(p.stem) for p in folder.glob("*.attempt")), default=0),
+        )
         if snapshot() != version:
             raise SystemExit("Revision changed before review")
         if report.exists():
             result = validate(json.loads(report.read_text()))
         else:
-            if len(previous) >= MAX_REVIEWS:
+            if attempts >= MAX_REVIEWS:
                 raise SystemExit("Review budget exhausted. Human decision required.")
+            (folder / f"{attempts + 1}.attempt").touch(exist_ok=False)
             result = independent(version, criteria, folder)
             if snapshot() != version:
                 raise SystemExit("Revision changed during review")
-            if result["verdict"] == "fix" and len(previous) + 1 >= MAX_REVIEWS:
+            if result["verdict"] == "fix" and attempts + 1 >= MAX_REVIEWS:
                 result["verdict"] = "human"
             write(report, result)
         print("Review", report, result["verdict"])

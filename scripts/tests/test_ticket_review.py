@@ -49,8 +49,12 @@ class ReviewTests(unittest.TestCase):
     @patch.object(review, "independent")
     def test_changed_revision_cannot_pass(self, run):
         run.return_value = dict(verdict="pass", summary="ok", findings=[])
-        with self.assertRaisesRegex(SystemExit, "during review"):
-            self.run_review(iter([self.version, {}]).__next__)
+        for _ in range(3):
+            with self.assertRaisesRegex(SystemExit, "during review"):
+                self.run_review(iter([self.version, {}]).__next__)
+        with self.assertRaisesRegex(SystemExit, "exhausted"):
+            self.run_review()
+        self.assertEqual(run.call_count, 3)
         self.assertFalse(list(self.root.rglob("*.json")))
 
     def test_invalid_results(self):

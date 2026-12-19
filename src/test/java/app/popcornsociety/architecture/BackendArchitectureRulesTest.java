@@ -34,6 +34,8 @@ class BackendArchitectureRulesTest {
         Arguments.of(
             RULES.adapterBoundaries(), architecturefixtures.catalog.api.HttpContract.class),
         Arguments.of(
+            RULES.adapterBoundaries(), architecturefixtures.catalog.api.ClientContract.class),
+        Arguments.of(
             RULES.adapterBoundaries(), architecturefixtures.catalog.api.DatabaseContract.class),
         Arguments.of(RULES.publicContracts(), architecturefixtures.catalog.api.LeakyApi.class),
         Arguments.of(

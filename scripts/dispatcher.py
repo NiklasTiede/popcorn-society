@@ -73,7 +73,8 @@ def select(current, trees, issues, prs):
         if tree["id"] == current["id"]:
             continue
         if (
-            tree.get("branch") == "refs/heads/feature/product-planning"
+            tree not in slots.values()
+            and tree.get("branch") == "refs/heads/feature/product-planning"
             and tree.get("hostId") == "local"
         ):
             product_files = changed("origin/master", Path(tree["path"]))

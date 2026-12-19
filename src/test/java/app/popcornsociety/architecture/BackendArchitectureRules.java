@@ -53,6 +53,7 @@ public final class BackendArchitectureRules {
               || (api(source)
                   && (pkg.startsWith("org.springframework.web.")
                       || pkg.startsWith("jakarta.servlet")
+                      || pkg.startsWith("org.springframework.http.")
                       || pkg.equals("org.springframework.http")));
         });
   }

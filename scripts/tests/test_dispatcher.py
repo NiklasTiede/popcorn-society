@@ -51,6 +51,15 @@ class DispatchTests(unittest.TestCase):
         with patch.object(d, "changed", side_effect=[[], ["scripts/workspace.py"]]):
             self.assertIsNone(d.select(self.current, [tree], [self.issue], [])[0])
 
+    def test_product_branch_cannot_hide_slot_paths(self):
+        tree = dict(
+            child(1, 22),
+            branch="refs/heads/feature/product-planning",
+            path="/tmp/slot-1-issue-22",
+        )
+        d.claim(tree).write_text(json.dumps(dict(id=tree["id"], paths=["src/main"])))
+        self.assertIsNone(d.select(self.current, [tree], [self.issue], [])[0])
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
