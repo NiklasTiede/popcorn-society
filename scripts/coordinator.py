@@ -43,6 +43,10 @@ def verification(tree):
         if not report.is_file():
             return "missing"
         data = json.loads(report.read_text())
+        if data.get("checks", {}).get("ai-review") == "running":
+            return "AI review"
+        if data.get("failed_stage") == "ai-review":
+            return "review needs attention"
         if data.get("result") in ("failed", "running"):
             return data["result"]
         if (

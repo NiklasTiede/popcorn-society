@@ -29,6 +29,12 @@ class BackendArchitectureRulesTest {
         Arguments.of(
             RULES.moduleInternals(),
             architecturefixtures.account.internal.IllegalForeignAccess.class),
+        Arguments.of(
+            RULES.adapterBoundaries(), architecturefixtures.account.web.SqlController.class),
+        Arguments.of(
+            RULES.adapterBoundaries(), architecturefixtures.catalog.api.HttpContract.class),
+        Arguments.of(
+            RULES.adapterBoundaries(), architecturefixtures.catalog.api.DatabaseContract.class),
         Arguments.of(RULES.publicContracts(), architecturefixtures.catalog.api.LeakyApi.class),
         Arguments.of(
             RULES.webPersistence(), architecturefixtures.account.web.RepositoryController.class),

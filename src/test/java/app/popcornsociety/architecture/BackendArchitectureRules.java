@@ -37,6 +37,26 @@ public final class BackendArchitectureRules {
         (source, target) -> api(source) && (internal(target) || web(target)));
   }
 
+  public ArchRule adapterBoundaries() {
+    return dependencies(
+        "keep JDBC and JPA out of web and API types, and HTTP adapters out of public contracts",
+        (source, target) -> {
+          String pkg = target.getPackageName();
+          boolean persistence =
+              pkg.equals("java.sql")
+                  || pkg.equals("javax.sql")
+                  || pkg.equals("jakarta.persistence")
+                  || pkg.startsWith("jakarta.persistence.")
+                  || pkg.startsWith("org.springframework.jdbc.")
+                  || pkg.startsWith("org.springframework.data.jpa.");
+          return ((api(source) || web(source)) && persistence)
+              || (api(source)
+                  && (pkg.startsWith("org.springframework.web.")
+                      || pkg.startsWith("jakarta.servlet")
+                      || pkg.equals("org.springframework.http")));
+        });
+  }
+
   public ArchRule webPersistence() {
     return dependencies(
         "keep persistence and external storage behind application services",
@@ -149,6 +169,7 @@ public final class BackendArchitectureRules {
     return List.of(
         moduleInternals(),
         publicContracts(),
+        adapterBoundaries(),
         webPersistence(),
         sharedIndependence(),
         identityNotificationSeparation(),
