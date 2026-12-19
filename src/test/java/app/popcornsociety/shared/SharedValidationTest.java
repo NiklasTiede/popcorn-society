@@ -8,6 +8,8 @@ import app.popcornsociety.shared.validation.Pagination;
 import app.popcornsociety.shared.validation.ValidPasswordImpl;
 import app.popcornsociety.shared.validation.ValidUsernameImpl;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SharedValidationTest {
 
@@ -20,10 +22,23 @@ class SharedValidationTest {
   }
 
   @Test
+  void pagination_acceptsMinimumSizeOnNonzeroPage() {
+    Pagination.validatePageNumberAndSize(2, 1);
+  }
+
+  @Test
   void pagination_rejectsNegativePage() {
     assertThatThrownBy(() -> Pagination.validatePageNumberAndSize(-1, 10))
         .isInstanceOf(BadRequestException.class)
         .hasMessage("Page number cannot be less than zero.");
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, -1})
+  void pagination_rejectsNonpositivePageSize(int size) {
+    assertThatThrownBy(() -> Pagination.validatePageNumberAndSize(2, size))
+        .isInstanceOf(BadRequestException.class)
+        .hasMessage("Page size must be greater than zero.");
   }
 
   @Test
