@@ -40,7 +40,8 @@ export default defineConfig({
       ...(browserPort ? { ADE_FRONTEND_PORT: browserPort } : {}),
       BROWSER: "none",
       VITE_POPCORN_SOCIETY_BACKEND_ADDRESS: "",
-      VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS: "http://localhost:9000",
+      VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS:
+        "http://localhost:" + (process.env.ADE_STORAGE_PORT ?? "9000"),
     },
   },
 });

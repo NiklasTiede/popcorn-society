@@ -47,6 +47,7 @@ export const test = base.extend({
         JSON.stringify(
           {
             project: info.project.name,
+            status: info.status,
             title: info.title,
             errors,
             consoleErrors,

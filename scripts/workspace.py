@@ -54,7 +54,7 @@ def allocate():
                     used.update(json.loads(other.read_text()).values())
         for start in range(13100, 23000, 10):
             ports = dict(zip(PORTS, range(start, start + len(PORTS))))
-            if all(p not in used and available(p) for p in ports.values()):
+            if all(p not in used and available(p) for p in range(start, start + 8)):
                 with tempfile.NamedTemporaryFile(
                     dir=STATE, mode="w", delete=False
                 ) as out:
@@ -256,6 +256,30 @@ def board():
             print(f"OVERLAP {file}: {', '.join(names)}")
 
 
+def chrome(journey, ports, output=None, real=False):
+    if (
+        not journey.replace("-", "").isalnum()
+        or not Path("frontend/e2e", journey + ".spec.ts").is_file()
+    ):
+        raise SystemExit("Use a spec name such as movie-search")
+    os.environ.update(
+        {f"ADE_{key.upper()}_PORT": str(port) for key, port in ports.items()}
+    )
+    os.environ["ADE_PREVIEW"] = "1" if journey == "movie-search" and not real else "0"
+    if real:
+        os.environ["ADE_STORAGE_PORT"] = str(ports["frontend"] + 7)
+    run(
+        "yarn",
+        "playwright",
+        "test",
+        f"e2e/{journey}.spec.ts",
+        "--workers=1",
+        "--reporter=list",
+        *([f"--output={output}"] if output else []),
+        cwd="frontend",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -339,20 +363,7 @@ def main():
             os.environ["VITE_POPCORN_SOCIETY_BACKEND_ADDRESS"] = ""
         run("yarn", "start", cwd="frontend")
     elif task == "verify-journey":
-        journey = os.getenv("JOURNEY", "movie-search")
-        if journey == "movie-search":
-            os.environ["ADE_PREVIEW"] = "1"
-        if not journey.replace("-", "").isalnum():
-            raise SystemExit("Use a spec name such as movie-search")
-        run(
-            "yarn",
-            "playwright",
-            "test",
-            f"e2e/{journey}.spec.ts",
-            "--workers=1",
-            "--reporter=list",
-            cwd="frontend",
-        )
+        chrome(os.getenv("JOURNEY", "movie-search"), ports)
     elif task == "check-api":
         run(
             "make",

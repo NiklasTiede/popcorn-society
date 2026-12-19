@@ -383,6 +383,22 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
+ISOLATED_TASKS := isolated-up isolated-stop isolated-seed isolated-backend isolated-web isolated-config
+.PHONY: $(ISOLATED_TASKS) verify-ticket record-acceptance test-orchestrator
+$(ISOLATED_TASKS): ## run worktree-local services
+	python3 scripts/isolated.py $(@:isolated-%=%)
+
+test-orchestrator: ## check local automation and isolated Compose configuration
+	python3 -m unittest discover -s scripts/tests
+	$(MAKE) isolated-config
+
+record-acceptance: ## record an exploratory Chrome walkthrough for HEAD
+	python3 scripts/verify_ticket.py record
+
+verify-ticket: ## verify a ticket and record commit-specific evidence
+	python3 scripts/verify_ticket.py
+
+
 .PHONY: quality-check quality-prune
 quality-check: ## reject new or stale frontend baseline entries
 	python3 scripts/frontend_quality.py
@@ -411,6 +427,24 @@ $(WORKSPACE_TASKS):
 .PHONY: queue
 queue: ## show the three Orca ticket slots and eligible GitHub issues
 	python3 scripts/ticket_queue.py
+
+.PHONY: coordinator-install coordinator-stop coordinator-status coordinator-refresh
+coordinator-install coordinator-stop: ## manage the macOS queue monitor
+	python3 scripts/coordinator_service.py $(@:coordinator-%=%)
+
+coordinator-status: ## show cached slot, CI and queue status
+	python3 scripts/coordinator.py status
+
+coordinator-refresh: ## refresh slot status without starting agents
+	python3 scripts/coordinator.py tick
+	$(MAKE) coordinator-status
+
+.PHONY: dispatcher-install dispatcher-stop dispatcher-preview dispatcher-resume
+dispatcher-install dispatcher-stop: ## manage the automatic Orca worker timer
+	python3 scripts/coordinator_service.py $@
+
+dispatcher-preview dispatcher-resume: ## inspect the next assignment or clear a failed attempt
+	python3 scripts/dispatcher.py $(@:dispatcher-%=%)
 
 ##@ Docker housekeeping
 

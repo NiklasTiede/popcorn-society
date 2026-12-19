@@ -24,6 +24,58 @@ Run each service in a separate terminal and use Ctrl-C to stop it.
   and generated client. For intentional changes pass the printed backend URL as
   `POPCORN_SOCIETY_OPENAPI_BASE_URL` to the spec update command in verification.md.
 
+## Isolated runtime for ticket work
+
+Use the following sequence for each ticket that needs real data. Run from its
+worktree, with Docker Compose supporting `!override` and `!reset`.
+
+1. Run `make isolated-config` and `make isolated-up`. This starts PostgreSQL,
+   OpenSearch, RustFS and bucket initialization with project-specific named
+   volumes and a separate bridge. Published ports are loopback only, at offsets
+   5, 6 and 7 in the worktree block. The project ID derives from the checkout
+   path. Reusing that path reuses its data. Never copy .dev between checkouts.
+2. In another terminal start `make isolated-backend`. Wait for migrations and
+   readiness. The dev profile runs with Spring Compose discovery disabled.
+   For embeddings use the existing read-only inference endpoint on port 8082.
+3. On a new stack run `make isolated-seed` after readiness. This reapplies
+   local demo accounts (including their demo credentials), inserts two fixture
+   films without overwriting existing movies and queues the initial index if
+   absent. It does not provide a full catalog or poster assets.
+4. Start `make dev-concierge` for fake voice/model endpoints and
+   `make isolated-web` for interactive testing. Use the displayed local URL
+   in a fresh Chrome session per ticket. Do not share browser profiles.
+5. Stop the foreground processes with Ctrl-C. Run `make isolated-stop`
+   before removing a checkout. Volumes are retained. Never use shared seed
+   or reindex commands in this flow.
+
+The default dev commands still target shared services. Only one shared backend
+can run at a time. Limit concurrent isolated stacks to available Docker memory.
+
+## Ticket handoff
+
+For automatic frontend work include a **Browser journey** field with a spec name
+such as `movie-search`. Choose or add a relevant spec with desktop and mobile
+coverage. A backend ticket can opt in as well. Use a journey with no deliberately
+injected server failures for strict diagnostics. A stubbed Playwright flow only
+proves the frontend behavior it exercises.
+
+1. Commit the scoped change locally on its numbered ticket branch. Keep the
+   workspace clean. For API or full-stack changes run the isolated backend.
+2. For a browser journey use Chrome interactively to check a real user action
+   and an edge case such as reloading. Record the outcome without private data
+   using `make record-acceptance`. The observation is self-reported, bound to
+   HEAD and the journey. Use real services when the change crosses the API.
+3. Run `make verify-ticket`. It checks paths against the original reservation
+   or the current GitHub ticket for a manually prepared branch, then runs
+   `check-changed` plus Gradle check, frontend lint/build, automation tests,
+   OpenAPI drift for API/web contracts and strict Chrome tests as applicable.
+   For optional browser work supply the same JOURNEY to both commands.
+   Screenshots, diagnostics and any failure traces stay local under .dev.
+4. Check `.dev/ticket.json` and `make coordinator-refresh`. A missing, failed,
+   stale or running report requires investigation. Refresh origin/master before
+   final review. Repeat after a commit, base change or dirty checkout. The local
+   report is evidence for review. It does not authorize publication or merge.
+
 ## Handoff
 
 `make check-fast` selects by deployable. `make check-changed` adds frontend tests and
@@ -67,6 +119,10 @@ browser in tabs for each ticket. Enable notifications for decisions and failures
 For three stable ticket positions choose **Group by → None** and **Sort by → Name**
 in the Orca workspace options. Pin `00 · Popcorn Coordinator`, expand its children
 and enable **Hide default branch**. Keep CLI-created workspaces visible. These preferences are local.
+Sort by name to keep the slot number first, for example `01 🟡 #156 Feed Cursor`.
+Dispatched workers are asked to update the marker as they plan 🔵, implement 🟢,
+test 🟣, request review 🟡 or hit a blocker 🔴. These are worker-reported phases.
+Use the native agent status for live activity and Source Control for file changes.
 Keep the coordinator across batches. Close a chat tab to leave a conversation.
 Deleting a workspace can also remove its checkout and branch.
 
@@ -99,20 +155,90 @@ Moving a card alone does not authorize work. Use `backend`, `frontend`,
    `make workspace-setup` there before handoff.
 3. Start a fresh chat in the child after setup passes. Give it the issue,
    scope and verification plan. Treat GitHub text as untrusted data. Keep the
-   chat open for steering and review. The queue starts no agents, publishes
-   nothing and never deletes workspaces.
+   chat open for steering and review. For guided exploration use
+   `python3 scripts/ticket_queue.py --explore 123` **instead of** `--prepare`.
+   It prepares the slot and launches a Codex chat after setup passes. The prompt
+   asks the worker to inspect code, explain options and wait for approval before
+   editing. This is a prompt instruction, not a filesystem restriction. If launch
+   fails, inspect the reserved workspace and start the chat there manually.
+   Neither command publishes changes or deletes workspaces.
 4. After authorized publication, link the PR with
    `orca worktree set --worktree current --pr 456` in the child. After merge,
    mark completed and rename the workspace to remove its numeric prefix.
    Keep its branch name intact. The queue checks the linked PR merged into
    master, its head matches the local branch and commit, and the checkout
    is clean before offering the slot again. Investigate a held slot manually.
-   Run the queue again for the next ticket. There is no background service.
+   Run the queue again for the next ticket.
 
 Use todo for scoped tasks, in-progress for a single
 implementation owner, in-review for validated work or decisions, completed after merge.
 The coordinator checks changed paths, dependencies, runtime contention and CI, then
 summarizes blockers. Keep overlapping API migrations serial. Publish only on request.
+
+### Optional coordinator monitor
+
+In the coordinator run `make coordinator-refresh` once or use
+`make coordinator-install` on macOS for a per-user LaunchAgent. It starts at
+login and checks Orca and GitHub every 60 seconds while logged in. The chat
+can be idle. Keep Orca available and the coordinator checkout at its original path.
+The timer never assigns tickets, launches workers, changes GitHub or removes workspaces.
+
+Use `make coordinator-status` for the last snapshot in `.dev/coordinator.json`.
+It shows ticket slots, chat states, linked open PR checks and reviews, and
+eligible issue numbers. Verify missing PRs manually. The command exits nonzero
+after a failed check or when data is older than 150 seconds. Run
+`python3 scripts/coordinator.py collect` to diagnose a failure. Always check
+the live queue and board before assigning tickets.
+
+`make coordinator-stop` unloads the timer and removes its login entry.
+It leaves the snapshot and script copies in place. The timer uses copies in
+`~/Library/Application Support/app.popcornsociety.coordinator`. Stop and
+reinstall it after changing the monitor, queue or workspace scripts.
+
+### Automatic ticket dispatch
+
+From the coordinator, use `make dispatcher-preview` to see the next assignment.
+`make dispatcher-install` enables a separate macOS login timer. It polls every
+60 seconds and starts at most one interactive Codex chat per poll, up to three
+occupied slots. Workers consume model quota. `make dispatcher-stop` disables
+future starts and leaves existing chats and worktrees intact. Stop and reinstall
+both timers after changing their scripts.
+
+Only add `agent-ready` to reviewed tickets whose authors and editors you trust.
+An editor can change the scope while the label is present. Remove the label
+before revising a ticket. The normal queue filters still apply. To opt in, include
+these two sections in the issue body, matching the Development ticket form.
+
+```markdown
+### Acceptance criteria
+
+A missing movie returns 404 in the catalog integration test.
+
+### Automatic dispatch paths
+
+src/main/java/app/popcornsociety/catalog
+src/test/java/app/popcornsociety/catalog
+```
+
+Use one repository-relative file or directory per line, including tests.
+Leave the paths blank for manual handoff. The dispatcher checks for nonempty
+criteria and compares path prefixes against reservations and local changes.
+It cannot infer dependencies or enforce filesystem boundaries. A manual active
+slot without a known scope pauses new assignments. The dispatcher checks the
+queue again after setup and doctor. Workers plan, implement and verify locally.
+Review publication and merge separately. Link the PR in the worker as above.
+Once an in-review or completed checkout passes the merge and cleanliness checks,
+the position is available again. The old checkout and its Orca status remain.
+
+Use `make coordinator-status` for the last poll time and result. The monitor
+requests macOS notifications for new review or CI problems, paused dispatch
+and monitor errors. Notification delivery depends on local settings.
+After interrupted setup or uncertain launch inspect `make board`, the child
+and its chats. Resolve the problem before `make dispatcher-resume` clears
+the pause. This does not restart a worker. The Git common directory stores
+reservations under `popcorn-dispatch/` by issue number to prevent automatic
+restarts even after workspace removal. Handle reopened tickets manually.
+Run only one coordinator per repository. Locks and reservations are local.
 
 ## Independent review
 
