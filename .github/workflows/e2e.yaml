@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   frontend-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       PLAYWRIGHT_PROJECT: ${{ inputs.project || 'all' }}
@@ -57,7 +57,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/yarn.lock') }}
+          key: ${{ runner.os }}-playwright-ubuntu-24.04-${{ hashFiles('frontend/yarn.lock') }}
 
       - name: Install Playwright browser
         working-directory: frontend

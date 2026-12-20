@@ -66,7 +66,7 @@ describe("CI workflow configuration", () => {
     );
   });
 
-  test("Playwright install is cached and has enough job time", () => {
+  test("bundled Chromium has a supported runner, browser cache and enough time", () => {
     const workflow = e2eWorkflow();
 
     const timeout = workflow.match(/timeout-minutes: (?<minutes>\d+)/)?.groups
@@ -75,6 +75,7 @@ describe("CI workflow configuration", () => {
       /- name: Install Playwright browser[\s\S]*?(?=\n {6}- name: )/,
     )?.[0];
 
+    expect(workflow).toMatch(/frontend-e2e:\s+runs-on: ubuntu-24\.04\s/);
     expect(Number(timeout)).toBeGreaterThanOrEqual(45);
     expect(workflow).toContain("path: ~/.cache/ms-playwright");
     expect(workflow).toContain("${{ runner.os }}-playwright-");

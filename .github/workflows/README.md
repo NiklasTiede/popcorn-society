@@ -40,6 +40,8 @@ starts separate jobs for:
 Use **Actions → E2E - Isolated Chromium → Run workflow** to select a branch and run both
 projects or just `desktop-chromium` or `mobile-chromium`. Pull requests keep the fast fixture
 search check. The weekly job has a 45-minute limit and a separate 18-minute browser timeout.
+The full suite pins Ubuntu 24.04 because Playwright 1.59.1 cannot install bundled Chromium
+on Ubuntu 26.04. Recheck the runner and browser cache key when upgrading Playwright.
 
 The workflow uses the [same isolated services and commands as local development](../../docs/agents/workspaces.md#full-playwright-regression).
 The seeded catalog journey exercises Vite, Spring, OpenSearch and persisted movie details.
