@@ -224,7 +224,7 @@ def main(action):
                 VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS=media,
             )
             run("yarn", "start", cwd="frontend")
-        elif action == "backend":
+        elif action in ("backend", "e2e-backend"):
             args = [
                 "--spring.profiles.active=dev",
                 "--spring.docker.compose.enabled=false",
@@ -239,6 +239,10 @@ def main(action):
                 f"--popcorn-society.identity.frontend-host={ui}",
                 f"--popcorn-society.identity.webauthn.allowed-origins={ui},{browser}",
             ]
+            task = "bootRun"
+            if action == "e2e-backend":
+                task = "bootTestRun"
+                args.append("--popcorn-society.catalog.search.embedding.model=e2e-test")
             lock = backend_lock()
             if not lock:
                 raise SystemExit("Another isolated backend is starting or running")
@@ -246,7 +250,7 @@ def main(action):
                 run(
                     "./gradlew",
                     "--max-workers=2",
-                    "bootRun",
+                    task,
                     "--args=" + " ".join(args),
                 )
 
@@ -254,7 +258,8 @@ def main(action):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=["up", "stop", "seed", "backend", "web", "config", "e2e"]
+        "action",
+        choices=["up", "stop", "seed", "backend", "web", "config", "e2e-backend", "e2e"],
     )
     try:
         main(parser.parse_args().action)

@@ -142,6 +142,28 @@ class TicketChecks(unittest.TestCase):
             self.assertIn("--wait", run.call_args.args)
             self.assertIn("popcorn-society-rustfs-init", run.call_args.args)
 
+    def test_only_the_e2e_backend_uses_test_embeddings(self):
+        ports = dict(frontend=13100, browser=13104, backend=13101, management=13102)
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ),
+            patch.object(isolated, "STATE", Path(tmp)),
+            patch.object(isolated, "allocate", return_value=ports),
+            patch.object(isolated, "compose"),
+            patch.object(isolated, "ensure_running"),
+            patch.object(isolated, "run") as run,
+        ):
+            for action, task in (("backend", "bootRun"), ("e2e-backend", "bootTestRun")):
+                run.reset_mock()
+                isolated.main(action)
+                run.assert_called_once()
+                self.assertIn(task, run.call_args.args)
+                args = run.call_args.args[-1]
+                self.assertIn("--spring.profiles.active=dev", args)
+                self.assertIn("--opensearch.uris=http://127.0.0.1:13106", args)
+                self.assertIn("jdbc:postgresql://127.0.0.1:13105/movie_db", args)
+                self.assertEqual("embedding.model=e2e-test" in args, action == "e2e-backend")
+
     def test_isolated_e2e_requires_the_workspace_backend_and_strict_browsers(self):
         ports = dict(frontend=13100, backend=13101, browser=13104)
         with (

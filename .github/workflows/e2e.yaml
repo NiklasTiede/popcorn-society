@@ -73,13 +73,13 @@ jobs:
         id: backend
         timeout-minutes: 10
         run: |
-          setsid make isolated-backend > "$RUNNER_TEMP/backend.log" 2>&1 &
+          setsid make isolated-e2e-backend > "$RUNNER_TEMP/backend.log" 2>&1 &
           pid=$!
           echo "pid=$pid" >> "$GITHUB_OUTPUT"
           port=$(jq -er '.management' .dev/runtime.json)
           for attempt in {1..150}; do
             if ! kill -0 "$pid" 2>/dev/null; then
-              echo "::error::Backend exited before readiness. Reproduce with make isolated-backend."
+              echo "::error::Backend exited before readiness. Reproduce with make isolated-e2e-backend."
               exit 1
             fi
             if curl -fs --max-time 3 "http://127.0.0.1:$port/actuator/health/readiness" >/dev/null; then

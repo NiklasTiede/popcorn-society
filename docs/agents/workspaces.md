@@ -55,9 +55,13 @@ can run at a time. Limit concurrent isolated stacks to available Docker memory.
 
 Use the worktree's services for the full suite. After installing the frontend dependencies and
 generating the client, run `cd frontend && yarn playwright install chromium` once. Return to the
-repository root. Start `make isolated-up` and leave `make isolated-backend` running in a separate
-terminal. After readiness, run `make isolated-seed` **on a fresh stack** as described above.
-Then run the following commands from the root.
+repository root. In a fresh worktree, start `make isolated-up` and leave
+`make isolated-e2e-backend` running in a separate terminal. This test launcher uses the same
+deterministic embeddings as the Java integration tests. It needs no inference service on 8082.
+After readiness, run `make isolated-seed` **on a fresh stack** as described above.
+Keep these test vectors separate from worktrees used to evaluate real recommendations.
+For those worktrees use the regular `make isolated-backend` and its embedding service.
+Then run the following commands from the root of the regression worktree.
 
 ```sh
 make check-api

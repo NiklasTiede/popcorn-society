@@ -45,6 +45,8 @@ on Ubuntu 26.04. Recheck the runner and browser cache key when upgrading Playwri
 
 The workflow uses the [same isolated services and commands as local development](../../docs/agents/workspaces.md#full-playwright-regression).
 The seeded catalog journey exercises Vite, Spring, OpenSearch and persisted movie details.
+The test launcher supplies deterministic embeddings so a fresh index needs no model download.
+Use a separate development stack with real embeddings to assess ranking quality.
 The remaining browser scenarios use controlled responses for features such as authentication,
 media and Concierge conversations. Voice tests use synthetic audio. Live model providers and
 production data are outside this suite. The Python agent has separate contract and smoke tests.

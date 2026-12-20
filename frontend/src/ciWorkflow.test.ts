@@ -40,10 +40,10 @@ describe("CI workflow configuration", () => {
   test("E2E starts the isolated stack and seeds it before the browser suite", () => {
     const workflow = e2eWorkflow();
     const start = workflow.indexOf("make isolated-up");
-    const backend = workflow.indexOf("make isolated-backend");
+    const backend = workflow.indexOf("make isolated-e2e-backend");
     const ready = workflow.indexOf("/actuator/health/readiness");
     const seed = workflow.indexOf("make isolated-seed");
-    const suite = workflow.indexOf("make isolated-e2e");
+    const suite = workflow.search(/^ +run: make isolated-e2e$/m);
     expect(start).toBeGreaterThan(-1);
     expect(backend).toBeGreaterThan(start);
     expect(ready).toBeGreaterThan(backend);

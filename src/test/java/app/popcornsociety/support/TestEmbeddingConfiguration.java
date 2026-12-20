@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 @TestConfiguration
-class TestEmbeddingConfiguration {
+public class TestEmbeddingConfiguration {
 
   @Bean
   @Primary
