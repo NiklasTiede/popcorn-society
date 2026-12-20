@@ -6,7 +6,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-MAX_REVIEWS = 3
+from workspace_config import ENGINEERING
+
+MAX_REVIEWS = ENGINEERING["max_corrections"] + 1
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,

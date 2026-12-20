@@ -1,0 +1,19 @@
+# Popcorn's bootstrap and runtime read this file. Orca reads orca.yaml.
+[coordinator]
+name = "00 · Popcorn Coordinator"
+branch = "feature/popcorn-coordinator"
+skill = "popcorn-coordinator"
+
+[product]
+name = "Product"
+branch = "feature/product-planning"
+skill = "popcorn-product"
+roles = ["Product Lead", "Product Research", "Backlog Refinement"]
+researchers = 3
+perspectives = ["user", "feasibility", "innovation"]
+preview_ports = [5101, 5102, 5103]
+
+[engineering]
+slots = 3
+ready_label = "agent-ready"
+max_corrections = 2

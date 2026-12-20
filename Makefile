@@ -489,3 +489,8 @@ audit-project-names: ## inventory remaining project-name references without prin
 .PHONY: bootstrap bootstrap-check bootstrap-layout bootstrap-restore
 bootstrap bootstrap-check bootstrap-layout bootstrap-restore: ## recover a trusted machine or inspect its configuration
 	python3 scripts/bootstrap.py $(patsubst bootstrap-%,%,$@)
+
+# Run from the Product checkout. Research and prototype generation consume Codex usage.
+.PHONY: product-research product-compare product-prototype product-serve product-handoff product-refine
+product-research product-compare product-prototype product-serve product-handoff product-refine:
+	python3 scripts/product_lab.py $(@:product-%=%) "$${CASE:-watchlist}"

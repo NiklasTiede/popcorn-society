@@ -13,11 +13,11 @@ GitHub Projects editing requires the project scope. No credentials live here.
    generates the API client, tests the automation, registers the project if
    necessary, sets up two separate worktrees and opens missing Codex chats.
    This can consume tokens. The Coordinator uses origin/master and Product
-   uses origin/feature/product-planning when present. Existing branches are
+   uses the planning branch only if it contains unmerged work. Existing branches are
    never reset. Review any changes on these branches before setup.
 3. Run `make bootstrap-layout` to inspect the resulting layout. The CLI cannot
    pin entries. Pin 00 · Popcorn Coordinator and Product manually. Keep the
-   Product chat titles starting with Product Strategy, Product Research and
+   Product chat titles starting with Product Lead, Product Research and
    Backlog Refinement. The first existing Coordinator chat is reused.
    `make bootstrap-restore` repeats layout setup without redoing the main clone.
    Resolve ambiguous, renamed or hidden workspaces before retrying.
@@ -68,3 +68,17 @@ Linux CLI tools, Docker Desktop WSL integration and Linux Chrome. Run
 `make bootstrap` inside Ubuntu for dependency setup and tests. Local Orca layout
 creation and launchd timers are macOS-only. No native Windows support. The
 Linux container tests cover Python automation, not WSL host integration.
+
+## Workspace configuration
+
+Edit `popcorn-workspace.toml` for the setup and automation. Orca itself
+reads `orca.yaml` for the per-worktree hook. Python 3.11+ is required.
+The first Product role owns discovery, the last owns refinement. Existing
+Product Strategy chats are recognized as the Lead. Keep stable names after
+installation. Renaming a role or a branch is a migration, never a reset.
+The three slot identities are stable. Lowering slots only affects new starts.
+Changing ready_label changes which issues are eligible. Review the queue first.
+Use make bootstrap-layout to check reality against the desired layout.
+Reinstall both timers from a clean Coordinator after changing automation or
+configuration. Each service takes a snapshot for safety. The Codex agent and
+manual approvals are intentional invariants. See [discovery](../product/discovery.md).

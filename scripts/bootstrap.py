@@ -9,10 +9,12 @@ import sys
 
 from workspace import COMMON, orca, run
 
-COORD = "00 · Popcorn Coordinator"
-PRODUCT = "Product"
-ROLES = ("Product Strategy", "Product Research", "Backlog Refinement")
-BRANCH = "feature/product-planning"
+from workspace_config import COORDINATOR, PRODUCT as DESK
+
+COORD = COORDINATOR["name"]
+PRODUCT = DESK["name"]
+ROLES = tuple(DESK["roles"])
+BRANCH = DESK["branch"]
 
 
 def preflight():
@@ -142,13 +144,17 @@ def layout(repo, name, branch, base, apply):
     ]
     for role in ROLES if name == PRODUCT else ("Coordinator",):
         if any(
-            name == COORD or (a.get("title") or "").startswith(role) for a in agents
+            name == COORD
+            or (a.get("title") or "").startswith(
+                (role, "Product Strategy") if role == ROLES[0] else role
+            )
+            for a in agents
         ):
             print(role, "chat present")
             continue
         print(role, "chat missing")
         if apply:
-            skill = "popcorn-product" if name == PRODUCT else "popcorn-coordinator"
+            skill = (DESK if name == PRODUCT else COORDINATOR)["skill"]
             prompt = f"{role} · Popcorn Society. Lies AGENTS.md und .agents/skills/{skill}/SKILL.md. Bestätige deine Rolle kurz auf Deutsch. Keine Änderungen, Veröffentlichungen oder weiteren Starts."
             result = orca(
                 "agent",
@@ -194,7 +200,7 @@ def restore(apply):
         stderr=subprocess.DEVNULL,
     ).returncode:
         base = "origin/feature/reproducible-setup"
-    layout(repo, COORD, "feature/popcorn-coordinator", base, apply)
+    layout(repo, COORD, COORDINATOR["branch"], base, apply)
     base = "origin/master"
     if (
         subprocess.run(
@@ -203,6 +209,14 @@ def restore(apply):
         == 0
     ):
         base = "origin/" + BRANCH
+    # A merged planning branch can lag behind updated scripts on master.
+    if (
+        subprocess.run(
+            ["git", "merge-base", "--is-ancestor", base, "origin/master"]
+        ).returncode
+        == 0
+    ):
+        base = "origin/master"
     layout(repo, PRODUCT, BRANCH, base, apply)
 
 
