@@ -3,6 +3,18 @@ package app.popcornsociety;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.popcornsociety.architecture.BackendArchitectureRules;
+import app.popcornsociety.architecture.BackendArchitectureRules.WebAccess;
+import app.popcornsociety.catalog.internal.search.index.MovieSearchReindexAlreadyRunningException;
+import app.popcornsociety.catalog.internal.search.index.MovieSearchReindexJobs;
+import app.popcornsociety.catalog.web.SearchController;
+import app.popcornsociety.identity.internal.security.SessionConciergeDelegation;
+import app.popcornsociety.identity.internal.security.webauthn.PasskeyManagementService;
+import app.popcornsociety.identity.web.ConciergeDelegationController;
+import app.popcornsociety.identity.web.PasskeyManagementController;
+import app.popcornsociety.media.internal.MediaService;
+import app.popcornsociety.media.web.FileStorageController;
+import app.popcornsociety.shared.internal.observability.FrontendTelemetryMetrics;
+import app.popcornsociety.shared.web.FrontendTelemetryController;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -20,6 +32,15 @@ import org.springframework.modulith.core.ApplicationModules;
 @Tag("architecture")
 class ModulithArchitectureTest {
   private static final String ROOT = "app.popcornsociety";
+  // See docs/agents/backend-architecture.md for the reason behind each local web dependency.
+  private static final Set<WebAccess> LOCAL_WEB_ACCESS =
+      Set.of(
+          new WebAccess(SearchController.class, MovieSearchReindexJobs.class),
+          new WebAccess(SearchController.class, MovieSearchReindexAlreadyRunningException.class),
+          new WebAccess(ConciergeDelegationController.class, SessionConciergeDelegation.class),
+          new WebAccess(PasskeyManagementController.class, PasskeyManagementService.class),
+          new WebAccess(FileStorageController.class, MediaService.class),
+          new WebAccess(FrontendTelemetryController.class, FrontendTelemetryMetrics.class));
   private static final Set<String> EXPECTED_MODULES =
       Set.of(
           "account",
@@ -53,9 +74,19 @@ class ModulithArchitectureTest {
 
   @TestFactory
   Stream<DynamicTest> semanticArchitectureRules() {
-    return new BackendArchitectureRules(ROOT)
+    return new BackendArchitectureRules(ROOT, LOCAL_WEB_ACCESS)
         .all().stream()
             .map(rule -> DynamicTest.dynamicTest(rule.getDescription(), () -> rule.check(CLASSES)));
+  }
+
+  @Test
+  void retireUnusedWebExceptions() {
+    for (var edge : LOCAL_WEB_ACCESS) {
+      assertThat(CLASSES.get(edge.adapter()).getDirectDependenciesFromSelf())
+          .as("Remove unused web exception %s", edge)
+          .anyMatch(
+              dependency -> dependency.getTargetClass().isEquivalentTo(edge.implementation()));
+    }
   }
 
   @Test

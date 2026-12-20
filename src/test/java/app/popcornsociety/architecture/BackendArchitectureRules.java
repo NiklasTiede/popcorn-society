@@ -8,17 +8,30 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiPredicate;
 import org.springframework.context.event.EventListener;
 import org.springframework.modulith.NamedInterface;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** The same semantic rules run against production bytecode and deliberately invalid fixtures. */
 public final class BackendArchitectureRules {
-  private final String root;
+  public record WebAccess(Class<?> adapter, Class<?> implementation) {
+    boolean matches(JavaClass source, JavaClass target) {
+      return source.isEquivalentTo(adapter) && target.isEquivalentTo(implementation);
+    }
+  }
 
-  public BackendArchitectureRules(String root) {
+  private final String root;
+  private final Set<WebAccess> allowedWebAccess;
+
+  public BackendArchitectureRules(String root, Set<WebAccess> allowedWebAccess) {
     this.root = root;
+    this.allowedWebAccess = Set.copyOf(allowedWebAccess);
   }
 
   public ArchRule moduleInternals() {
@@ -69,6 +82,53 @@ public final class BackendArchitectureRules {
                     || target.isAnnotatedWith(jakarta.persistence.Entity.class)
                     || target.getPackageName().startsWith("software.amazon.awssdk.services.s3")
                     || target.getPackageName().startsWith("org.opensearch.client")));
+  }
+
+  public ArchRule controllerPlacement() {
+    return classesInRoot()
+        .should(
+            new ArchCondition<>("place Spring controllers in the module's web package") {
+              @Override
+              public void check(JavaClass type, ConditionEvents events) {
+                boolean controller =
+                    type.isAnnotatedWith(Controller.class)
+                        || type.isMetaAnnotatedWith(Controller.class);
+                reject(
+                    events,
+                    type,
+                    controller && !type.isAnnotation() && !web(type),
+                    "Controller must reside in web: " + type.getName());
+              }
+            });
+  }
+
+  public ArchRule webContracts() {
+    return dependencies(
+        "use application contracts from web except for explicitly reviewed local adapters",
+        (source, target) ->
+            web(source)
+                && internal(target)
+                && (!module(source).equals(module(target))
+                    || allowedWebAccess.stream().noneMatch(edge -> edge.matches(source, target))));
+  }
+
+  public ArchRule transactionBoundaries() {
+    return dependencies(
+        "keep declarative and programmatic transaction control inside module implementations",
+        (source, target) -> !internal(source) && controlsTransactions(target));
+  }
+
+  private static boolean controlsTransactions(JavaClass target) {
+    if (target.isAnnotation()) {
+      return target.isEquivalentTo(Transactional.class)
+          || target.isEquivalentTo(jakarta.transaction.Transactional.class)
+          || target.isMetaAnnotatedWith(Transactional.class)
+          || target.isMetaAnnotatedWith(jakarta.transaction.Transactional.class);
+    }
+    return target.isAssignableTo(TransactionOperations.class)
+        || target.isAssignableTo(TransactionManager.class)
+        || target.isAssignableTo(jakarta.transaction.UserTransaction.class)
+        || target.isAssignableTo(jakarta.transaction.TransactionManager.class);
   }
 
   public ArchRule sharedIndependence() {
@@ -172,6 +232,9 @@ public final class BackendArchitectureRules {
         publicContracts(),
         adapterBoundaries(),
         webPersistence(),
+        controllerPlacement(),
+        webContracts(),
+        transactionBoundaries(),
         sharedIndependence(),
         identityNotificationSeparation(),
         persistenceEncapsulation(),
