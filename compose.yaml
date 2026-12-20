@@ -55,7 +55,7 @@ services:
     command: /data
 
   popcorn-society-rustfs-init:
-    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
+    build: ./infrastructure/object-storage/local-mc
     depends_on:
       - popcorn-society-rustfs
     restart: "no"

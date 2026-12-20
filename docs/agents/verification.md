@@ -59,7 +59,7 @@ Run from `frontend`.
 | Tests once | `yarn test` |
 | Production build | `yarn build` |
 | Theme token test | `yarn test src/theme/theme.test.ts` |
-| Playwright e2e | `yarn e2e` |
+| Full Playwright regression with a seeded isolated stack (from the repository root) | `make isolated-e2e` |
 
 Notes:
 
@@ -70,6 +70,8 @@ Notes:
   and specs with their respective TypeScript environments.
 - Vitest includes `frontend/src/**/*.{test,spec}.{ts,tsx}`.
 - Playwright tests live in `frontend/e2e` and use desktop/mobile Chromium projects.
+  Follow the [isolated test setup](workspaces.md#full-playwright-regression) for the full suite.
+  The fast PR check uses only the fixture search journey.
 
 ## Movie Concierge Agent Checks
 

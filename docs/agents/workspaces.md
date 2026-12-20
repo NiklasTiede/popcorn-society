@@ -51,6 +51,34 @@ worktree, with Docker Compose supporting `!override` and `!reset`.
 The default dev commands still target shared services. Only one shared backend
 can run at a time. Limit concurrent isolated stacks to available Docker memory.
 
+### Full Playwright regression
+
+Use the worktree's services for the full suite. After installing the frontend dependencies and
+generating the client, run `cd frontend && yarn playwright install chromium` once. Return to the
+repository root. In a fresh worktree, start `make isolated-up` and leave
+`make isolated-e2e-backend` running in a separate terminal. This test launcher uses the same
+deterministic embeddings as the Java integration tests. It needs no inference service on 8082.
+After readiness, run `make isolated-seed` **on a fresh stack** as described above.
+Keep these test vectors separate from worktrees used to evaluate real recommendations.
+For those worktrees use the regular `make isolated-backend` and its embedding service.
+Then run the following commands from the root of the regression worktree.
+
+```sh
+make check-api
+make isolated-e2e
+```
+
+For a targeted rerun use `make isolated-e2e PLAYWRIGHT_PROJECT=mobile-chromium` or
+`PLAYWRIGHT_PROJECT=desktop-chromium` with the same target. The command checks backend ownership,
+type-checks the browser suite and runs bundled Chromium with one worker and no retries.
+The real catalog test needs the indexed Nightcrawler fixture. It reads the search response and
+opens the movie from the results. The fixture-only search preview cannot verify this path.
+
+Inspect failure screenshots, traces and diagnostics under `.dev/isolated-e2e/` before rerunning.
+The next invocation replaces these private results. Stop the backend with Ctrl-C, then run
+`make isolated-stop`. See the [CI workflow guide](../../.github/workflows/README.md#playwright-regression-suite)
+for scheduling and failure ownership.
+
 ## Ticket handoff
 
 For automatic frontend work include a **Browser journey** field with a spec name

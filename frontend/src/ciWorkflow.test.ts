@@ -37,21 +37,36 @@ describe("CI workflow configuration", () => {
     expect(build).toBeGreaterThan(testFrontend);
   });
 
-  test("RustFS readiness accepts the authenticated health endpoint response", () => {
+  test("E2E starts the isolated stack and seeds it before the browser suite", () => {
     const workflow = e2eWorkflow();
-
-    const waitForRustFsStep = workflow.match(
-      /- name: Wait for RustFS[\s\S]*?(?=\n {6}- name: )/,
-    )?.[0];
-
-    expect(waitForRustFsStep).toBeDefined();
-    expect(waitForRustFsStep).toContain('status_code="$(curl');
-    expect(waitForRustFsStep).toContain('[ "$status_code" = "200" ]');
-    expect(waitForRustFsStep).toContain('[ "$status_code" = "403" ]');
-    expect(waitForRustFsStep).not.toContain("curl -fsS");
+    const start = workflow.indexOf("make isolated-up");
+    const backend = workflow.indexOf("make isolated-e2e-backend");
+    const ready = workflow.indexOf("/actuator/health/readiness");
+    const seed = workflow.indexOf("make isolated-seed");
+    const suite = workflow.search(/^ +run: make isolated-e2e$/m);
+    expect(start).toBeGreaterThan(-1);
+    expect(backend).toBeGreaterThan(start);
+    expect(ready).toBeGreaterThan(backend);
+    expect(seed).toBeGreaterThan(ready);
+    expect(suite).toBeGreaterThan(seed);
+    expect(workflow.indexOf("make isolated-stop")).toBeGreaterThan(suite);
   });
 
-  test("Playwright install is cached and has enough job time", () => {
+  test("manual and scheduled runs share the suite and retain only its summary", () => {
+    const workflow = e2eWorkflow();
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toMatch(/schedule:\s+- cron:/);
+    expect(workflow).toContain("inputs.project || 'all'");
+    const uploads = workflow.split(/uses: actions\/upload-artifact@/).slice(1);
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toContain("path: ${{ runner.temp }}/e2e-summary.md");
+    expect(uploads[0]).toContain("retention-days: 7");
+    expect(continuousIntegrationWorkflow()).toContain(
+      "yarn playwright test e2e/movie-search.spec.ts",
+    );
+  });
+
+  test("bundled Chromium has a supported runner, browser cache and enough time", () => {
     const workflow = e2eWorkflow();
 
     const timeout = workflow.match(/timeout-minutes: (?<minutes>\d+)/)?.groups
@@ -60,6 +75,7 @@ describe("CI workflow configuration", () => {
       /- name: Install Playwright browser[\s\S]*?(?=\n {6}- name: )/,
     )?.[0];
 
+    expect(workflow).toMatch(/frontend-e2e:\s+runs-on: ubuntu-24\.04\s/);
     expect(Number(timeout)).toBeGreaterThanOrEqual(45);
     expect(workflow).toContain("path: ~/.cache/ms-playwright");
     expect(workflow).toContain("${{ runner.os }}-playwright-");

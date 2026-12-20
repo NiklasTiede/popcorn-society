@@ -87,7 +87,9 @@ The Compose setup creates these local services:
 
 The `popcorn-society-rustfs-init` container creates the `imdb-clone` bucket and makes
 `imdb-clone/movies/*` and `imdb-clone/profile-photos/*` publicly readable for local media.
-It uses a version/digest-pinned MinIO client from Quay; the former Docker Hub image is unavailable.
+Compose builds the [local helper](../infrastructure/object-storage/local-mc/Dockerfile)
+with BuildKit. The first build needs Docker Hub for Alpine and GitHub Releases for the
+MinIO client. BuildKit verifies the pinned checksum for Linux amd64 or arm64.
 The shell script is passed as one argument and the helper stays alive after initialization.
 Its healthcheck succeeds only after the bucket and policies are ready, so Spring Boot's
 `docker compose up --wait` also succeeds on repeated starts.
@@ -483,18 +485,19 @@ yarn install --frozen-lockfile
 yarn run lint
 yarn test
 yarn build
-yarn e2e
 ```
 
 The Vite dev server is configured for port `3000` with `strictPort: true`. If port `3000` is busy,
 stop the existing process or adjust the command intentionally.
 
-Playwright tests live in `frontend/e2e` and can run by project:
+The full Playwright suite includes a real seeded search and movie-detail journey. Follow the
+[isolated test setup](agents/workspaces.md#full-playwright-regression) to start the services
+and seed a fresh worktree. Run both projects or select one from the repository root.
 
 ```bash
-cd frontend
-yarn playwright test --project=desktop-chromium
-yarn playwright test --project=mobile-chromium
+make isolated-e2e
+make isolated-e2e PLAYWRIGHT_PROJECT=desktop-chromium
+make isolated-e2e PLAYWRIGHT_PROJECT=mobile-chromium
 ```
 
 ## Movie Concierge Agent Checks
@@ -844,7 +847,7 @@ Movie Concierge environment or dependency setup fails:
 | Frontend lint | `cd frontend && yarn run lint` |
 | Frontend tests | `cd frontend && yarn test` |
 | Frontend build | `cd frontend && yarn build` |
-| Frontend e2e | `cd frontend && yarn e2e` |
+| Frontend e2e | [Prepare the isolated stack](agents/workspaces.md#full-playwright-regression), then `make isolated-e2e` |
 | Agent locked install | `make agent-sync` |
 | Agent format/lint/type/architecture/tests | `make verify-agent` |
 | Agent targeted test | `cd agent && uv run pytest tests/path/test_file.py` |

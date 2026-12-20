@@ -57,6 +57,9 @@ const mockMovie = async (
       body: JSON.stringify(movie),
     });
   });
+  await page.route(`**/api/v1/recommendations/movies/${movie.id}/similar**`, (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
   await page.route(`**/api/v1/movies/${movie.id}/comments**`, async (route) => {
     await route.fulfill({
       contentType: "application/json",
@@ -105,12 +108,17 @@ const mockAuthenticatedSession = async (page: Page) => {
 };
 
 const mockMovieMedia = async (page: Page) => {
-  await page.route("**/imdb-clone/movies/**", async (route) => {
-    await route.fulfill({
-      contentType: "image/jpeg",
-      body: Buffer.from(transparentPixel, "base64"),
+  for (const pattern of [
+    "**/imdb-clone/movies/**",
+    "**/imdb-clone/profile-photos/niklas-avatar_size_800x800.jpg",
+  ]) {
+    await page.route(pattern, async (route) => {
+      await route.fulfill({
+        contentType: "image/jpeg",
+        body: Buffer.from(transparentPixel, "base64"),
+      });
     });
-  });
+  }
 };
 
 test("uses a broad backdrop-led desktop composition", async ({ page }) => {
@@ -470,6 +478,10 @@ test("saves a rating in the authenticated dialog flow", async ({ page }) => {
   await mockAuthenticatedSession(page);
   await mockMovie(page);
   await mockMovieMedia(page);
+  // The signed-in browser fixture has no real server session for this follow-up.
+  await page.route("**/api/v1/recommendations/discovery-events", (route) =>
+    route.fulfill({ status: 204 }),
+  );
   await page.route("**/api/v1/accounts/niklas/watchlist**", async (route) => {
     await route.fulfill({
       contentType: "application/json",
@@ -501,6 +513,11 @@ test("saves a rating in the authenticated dialog flow", async ({ page }) => {
   await expect(nineStarRating).toBeChecked();
 
   const initialRatingsRequestCount = ratingsRequestCount;
+  const submitted = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/v1/recommendations/discovery-events",
+  );
   const saveResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "PUT" &&
@@ -516,6 +533,12 @@ test("saves a rating in the authenticated dialog flow", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save rating" }).click();
 
   await saveResponse;
+  const event = await submitted;
+  expect(event.status()).toBe(204);
+  expect(event.request().postDataJSON()).toMatchObject({
+    eventType: "RATING_SUBMITTED",
+    movieId: 1,
+  });
   const refreshedRatings = await ratingsRefreshResponse;
   expect(await refreshedRatings.json()).toEqual({
     content: [{ movieId: 1, rating: 9 }],
