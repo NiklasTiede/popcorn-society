@@ -87,7 +87,9 @@ The Compose setup creates these local services:
 
 The `popcorn-society-rustfs-init` container creates the `imdb-clone` bucket and makes
 `imdb-clone/movies/*` and `imdb-clone/profile-photos/*` publicly readable for local media.
-It uses a version/digest-pinned MinIO client from Quay; the former Docker Hub image is unavailable.
+Compose builds the [local helper](../infrastructure/object-storage/local-mc/Dockerfile)
+with BuildKit. The first build needs Docker Hub for Alpine and GitHub Releases for the
+MinIO client. BuildKit verifies the pinned checksum for Linux amd64 or arm64.
 The shell script is passed as one argument and the helper stays alive after initialization.
 Its healthcheck succeeds only after the bucket and policies are ready, so Spring Boot's
 `docker compose up --wait` also succeeds on repeated starts.
