@@ -61,12 +61,13 @@ claims. Only after confirming no competing work remains, remove a stranded tag
 in the registry with owner approval and use `make dispatcher-resume`. Never
 bulk-clear claims. Reinstall timers after script updates or changes to tool paths.
 
-## Windows preparation
+## Windows preparation for this application
 
 Use Ubuntu in WSL2 with the checkout under the Linux home directory, the same
 Linux CLI tools, Docker Desktop WSL integration and Linux Chrome. Run
 `make bootstrap` inside Ubuntu for dependency setup and tests. Local Orca layout
-creation and launchd timers are macOS-only. No native Windows support. The
+creation and launchd timers are macOS-only. This limitation applies to the Popcorn bootstrap and timers. Personal user-scope
+skills for other native Windows projects are independent of this application. The
 Linux container tests cover Python automation, not WSL host integration.
 
 ## Workspace configuration
