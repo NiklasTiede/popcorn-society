@@ -9,10 +9,13 @@ import app.popcornsociety.catalog.api.MovieRatingAggregateService;
 import app.popcornsociety.catalog.api.MovieReferenceService;
 import app.popcornsociety.engagement.api.RatingScore;
 import app.popcornsociety.engagement.api.RatingService;
+import app.popcornsociety.engagement.internal.persistence.RatingAccountLock;
+import app.popcornsociety.engagement.internal.persistence.WatchlistAccountLock;
 import app.popcornsociety.shared.security.UserPrincipal;
 import app.popcornsociety.support.ModulePostgresSupport;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -21,6 +24,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.IllegalTransactionStateException;
 
 @ApplicationModuleTest(
     webEnvironment = org.springframework.boot.test.context.SpringBootTest.WebEnvironment.NONE)
@@ -294,6 +298,27 @@ class EngagementModuleIntegrationTest extends ModulePostgresSupport {
   @Autowired private app.popcornsociety.engagement.internal.AssistantActionReceipts receipts;
 
   @Autowired private org.springframework.transaction.PlatformTransactionManager transactions;
+
+  @Test
+  void accountLocksAndReceiptsRequireTheCallersTransaction(
+      @Autowired RatingAccountLock ratingLock, @Autowired WatchlistAccountLock watchlistLock) {
+    assertThatThrownBy(() -> ratingLock.acquire(2L))
+        .isInstanceOf(IllegalTransactionStateException.class);
+    assertThatThrownBy(() -> watchlistLock.acquire(2L))
+        .isInstanceOf(IllegalTransactionStateException.class);
+    assertThatThrownBy(
+            () ->
+                receipts.execute(
+                    2L,
+                    1L,
+                    UUID.randomUUID(),
+                    "watchlist_remove",
+                    null,
+                    () -> {
+                      throw new AssertionError("Mutation ran outside its caller's transaction");
+                    }))
+        .isInstanceOf(IllegalTransactionStateException.class);
+  }
 
   @Test
   void assistantReadsOnlyTheRequestedAccountsWatchlistWithFixedPageSize() {

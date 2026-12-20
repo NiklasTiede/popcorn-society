@@ -9,7 +9,8 @@ reporting completion.
 
 ## Backend Checks
 
-Run from the repository root.
+Run from the repository root. For transaction changes, controller dependencies or SQL, use the
+[backend ownership map and test selection guide](backend-architecture.md).
 
 | Task | Command |
 | --- | --- |
@@ -18,6 +19,7 @@ Run from the repository root.
 | Semantic architecture rules and negative fixtures | `./gradlew architectureTest` |
 | All fast backend checks | `./gradlew test architectureTest` |
 | Isolated PostgreSQL module tests | `./gradlew integrationTest --tests '*ModuleIntegrationTest'` |
+| Engagement transaction and SQL ownership checks | `./gradlew integrationTest --tests '*EngagementModuleIntegrationTest' --tests '*EngagementSqlOwnershipIntegrationTest'` |
 | One backend integration test | `./gradlew integrationTest --tests "app.popcornsociety.SomeIntegrationTest"` |
 | All backend integration tests | `./gradlew integrationTest` |
 | All backend tests | `./gradlew architectureTest test integrationTest` |
