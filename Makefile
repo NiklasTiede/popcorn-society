@@ -485,3 +485,7 @@ verify-metric-branding: ## validate dashboard PromQL and old/new metric transiti
 
 audit-project-names: ## inventory remaining project-name references without printing file contents
 	python3 scripts/audit-project-names.py
+
+.PHONY: bootstrap bootstrap-check bootstrap-layout bootstrap-restore
+bootstrap bootstrap-check bootstrap-layout bootstrap-restore: ## recover a trusted machine or inspect its configuration
+	python3 scripts/bootstrap.py $(patsubst bootstrap-%,%,$@)

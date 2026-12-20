@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import sys
 import subprocess
 import tempfile
 
@@ -168,7 +169,13 @@ def verify(command):
 
 
 def orca(*args):
-    data = subprocess.check_output(["orca", *args, "--json"])
+    cli = os.environ.get("ORCA_CLI_COMMAND") or (
+        "orca-ide"
+        if sys.platform.startswith("linux")
+        and not os.environ.get("ORCA_TERMINAL_HANDLE")
+        else "orca"
+    )
+    data = subprocess.check_output([cli, *args, "--json"])
     return json.loads(data)["result"]
 
 
