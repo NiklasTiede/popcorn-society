@@ -158,6 +158,7 @@ class TicketQueueTests(unittest.TestCase):
                 tree(2, 8), linkedIssue=8, hostId="local", id="child", path=path
             )
             with (
+                patch.object(queue, "registry", return_value=None),
                 patch.object(queue, "snapshot", return_value=(current, [child])),
                 patch.object(queue, "orca") as orca,
                 patch.object(queue, "run") as run,

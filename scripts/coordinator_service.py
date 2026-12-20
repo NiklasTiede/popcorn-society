@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from workspace import orca
+from ticket_queue import registry, registry_head
 
 LABEL = "app.popcornsociety.coordinator"
 DOMAIN = f"gui/{os.getuid()}"
@@ -47,10 +48,11 @@ def configure(action):
         or current["displayName"] != "00 · Popcorn Coordinator"
     ):
         raise SystemExit("Install from the coordinator workspace.")
-    paths = []
+    paths = [str(Path(sys.executable).parent)]
     tools = ["orca", "gh", "git"]
     if dispatcher:
-        tools.extend(["docker", "java", "node", "yarn", "uv", "make"])
+        registry_head(registry(required=True))
+        tools.extend(["codex", "docker", "java", "node", "yarn", "uv", "make"])
     for tool in tools:
         exe = shutil.which(tool)
         if not exe:

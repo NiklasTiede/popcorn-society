@@ -16,8 +16,8 @@ def issue(n, path):
         number=n,
         labels=[dict(name="agent-ready")],
         assignees=[],
-        title="private",
-        body=f"### Acceptance criteria\r\n\r\nTest passes\r\n### Automatic dispatch paths\r\n{path}\r\n### Notes\r\nprivate",
+        title="private-issue-sentinel",
+        body=f"### Acceptance criteria\r\n\r\nTest passes\r\n### Automatic dispatch paths\r\n{path}\r\n### Notes\r\nprivate-issue-sentinel",
     )
 
 
@@ -128,9 +128,9 @@ class DispatchTests(unittest.TestCase):
         prepare.assert_not_called()
         self.assertIn("Started", d.dispatch(True))
         self.assertIn("No eligible", d.dispatch(True))
-        prepare.assert_called_once()
+        self.assertTrue(prepare.call_args.kwargs["automatic"])
         self.assertEqual(orca.call_count, 2)
-        self.assertNotIn("private", orca.call_args.args[-1])
+        self.assertNotIn("private-issue-sentinel", orca.call_args.args[-1])
         self.assertFalse(d.PENDING.exists())
 
     @patch.object(d, "orca")

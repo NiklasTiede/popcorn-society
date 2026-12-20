@@ -139,7 +139,7 @@ def dispatch(apply):
     # A crash or ambiguous launch must never cause an automatic retry.
     with PENDING.open("x") as out:
         out.write(str(number))
-    selector = queue.prepare(slot, issue, current)
+    selector = queue.prepare(slot, issue, current, automatic=True)
     return launch_prepared(selector, choice, message)
 
 

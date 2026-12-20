@@ -334,3 +334,5 @@ uses the installed verifier with the ticket's scripts on PYTHONPATH.
 Results are reused per HEAD and base. Three attempts allow at most two
 correction rounds. Stale or failed calls also consume an attempt. Stop for human review on ambiguity, exhausted budget or a
 tool error. Manual tickets still use make review-feature separately.
+
+For a fresh machine see [workstation recovery](recovery.md).

@@ -174,7 +174,60 @@ def sidebar_name(slot, issue):
     return f"{slot:02} 🔵 #{issue['number']} {title}".rstrip()
 
 
-def prepare(slot, issue, current):
+def registry(required=False):
+    """The registry belongs to the operator, never to a ticket checkout."""
+    setting = subprocess.run(
+        ["git", "config", "--local", "--get", "popcorn.registry"],
+        text=True,
+        capture_output=True,
+    )
+    if setting.returncode == 1 and not required:
+        return None
+    value = setting.stdout.strip()
+    if setting.returncode or not re.fullmatch(
+        r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", value
+    ):
+        raise SystemExit(
+            "Configure popcorn.registry before automatic dispatch. See docs/agents/recovery.md"
+        )
+    return value
+
+
+def registry_head(repo):
+    info = json.loads(subprocess.check_output(["gh", "api", "repos/" + repo]))
+    if not info.get("private") or not info.get("permissions", {}).get("push"):
+        raise SystemExit("A private, writable claim registry is required")
+    return subprocess.check_output(
+        ["gh", "api", f"repos/{repo}/git/ref/heads/main", "--jq", ".object.sha"],
+        text=True,
+    ).strip()
+
+
+def reserve(repo, number):
+    # Creating a Git ref is atomic. Never update or delete a conflicting claim.
+    sha = registry_head(repo)
+    tag = f"refs/tags/popcorn-dispatch/issue-{int(number)}"
+    result = subprocess.run(
+        [
+            "gh",
+            "api",
+            "--method",
+            "POST",
+            f"repos/{repo}/git/refs",
+            "-f",
+            "ref=" + tag,
+            "-f",
+            "sha=" + sha,
+        ],
+        stdout=subprocess.DEVNULL,
+    )
+    if result.returncode:
+        raise SystemExit(
+            f"Cannot reserve #{number}. Check existing remote claim or GitHub access."
+        )
+
+
+def prepare(slot, issue, current, *, automatic=False):
     if (
         current["displayName"] != "00 · Popcorn Coordinator"
         or current["isMainWorktree"]
@@ -191,6 +244,9 @@ def prepare(slot, issue, current):
     run("git", "fetch", "origin", "master")
     if subprocess.check_output(["git", "branch", "--list", branch]):
         raise SystemExit(f"Branch {branch} exists. Inspect it before reserving a slot.")
+    repo = registry(required=automatic)
+    if repo:
+        reserve(repo, number)
     orca(
         "worktree",
         "create",
