@@ -10,6 +10,8 @@ import sys
 
 from workspace import COMMON, orca, run
 
+from workspace_config import COORDINATOR, ENGINEERING
+
 SLOTS = (1, 2, 3)
 BLOCKED = {"agent-blocked", "needs-decision", "risk-high"}
 BRANCH = re.compile(r"refs/heads/(?:feature|bugfix)/slot-([123])-issue-(\d+)$")
@@ -58,6 +60,13 @@ def verify_checkout(tree):
     )
 
 
+def visible_slots(active):
+    """Preserve existing workers even when the configured capacity is lowered."""
+    free = [s for s in SLOTS if s not in active]
+    capacity = max(0, ENGINEERING["slots"] - len(active))
+    return sorted([*active, *free[:capacity]])
+
+
 def plan(trees, issues, prs):
     slots = {}
     completed = []
@@ -99,7 +108,11 @@ def plan(trees, issues, prs):
     ready = []
     for issue in issues:
         labels = {label["name"].lower() for label in issue["labels"]}
-        if "agent-ready" not in labels or labels & BLOCKED or issue["assignees"]:
+        if (
+            ENGINEERING["ready_label"] not in labels
+            or labels & BLOCKED
+            or issue["assignees"]
+        ):
             continue
         if issue["number"] not in claimed and issue["id"] not in closing_ids:
             ready.append(issue)
@@ -228,11 +241,8 @@ def reserve(repo, number):
 
 
 def prepare(slot, issue, current, *, automatic=False):
-    if (
-        current["displayName"] != "00 · Popcorn Coordinator"
-        or current["isMainWorktree"]
-    ):
-        raise SystemExit("Prepare tickets from 00 · Popcorn Coordinator.")
+    if current["displayName"] != COORDINATOR["name"] or current["isMainWorktree"]:
+        raise SystemExit("Prepare tickets from " + COORDINATOR["name"])
     number = issue["number"]
     prefix = (
         "bugfix"
@@ -346,8 +356,8 @@ def main():
             github("pr", "closingIssuesReferences"),
         )
         free = []
-        print("00 · Popcorn Coordinator")
-        for slot in SLOTS:
+        print(COORDINATOR["name"])
+        for slot in visible_slots(slots):
             if slot in slots:
                 tree = slots[slot]
                 print(f"{tree['displayName']} [{tree['workspaceStatus']}]")

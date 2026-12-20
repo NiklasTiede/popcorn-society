@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Meine Watchlist · Popcorn Society</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0a0c12;
+        color: #faf9f6;
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        min-height: 100vh;
+        --red: #ff2d3f;
+        --muted: #bfc5d1;
+        --panel: #141925;
+      }
+      header {
+        border-bottom: 1px solid #282d39;
+      }
+      .bar,
+      main {
+        width: min(100% - 36px, 760px);
+        margin: auto;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 74px;
+        gap: 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: -0.6px;
+        font-size: 19px;
+      }
+      .logo {
+        width: 29px;
+        height: 29px;
+        background: var(--red);
+        clip-path: polygon(
+          0 0,
+          32% 0,
+          32% 32%,
+          66% 0,
+          100% 0,
+          100% 32%,
+          66% 66%,
+          66% 100%,
+          34% 100%,
+          34% 67%,
+          0 67%
+        );
+      }
+      .test,
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 1.8px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .test {
+        color: var(--muted);
+        border: 1px solid #414755;
+        border-radius: 5px;
+        padding: 6px 9px;
+      }
+      main {
+        padding: 42px 0 36px;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #ff6573;
+      }
+      .eyebrow:before {
+        content: "";
+        width: 22px;
+        height: 2px;
+        background: var(--red);
+      }
+      h1 {
+        font-size: clamp(32px, 6vw, 46px);
+        letter-spacing: -1.8px;
+        margin: 8px 0 26px;
+        line-height: 1.12;
+      }
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.4px;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.55;
+        font-size: 15px;
+      }
+      .limits {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 9px;
+        margin: 13px 0 27px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 1px solid #353c4c;
+        background: var(--panel);
+        border-radius: 10px;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      button:hover {
+        border-color: #a3adbf;
+        background: #1c2333;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 4px;
+      }
+      .limits button {
+        padding: 13px 2px;
+        font-weight: 700;
+        font-size: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+      .limits [aria-pressed="true"] {
+        background: var(--red);
+        border-color: var(--red);
+        color: #0a0c12;
+        font-weight: 800;
+      }
+      .summary {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .summary span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+      .film {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        padding: 9px 18px 9px 10px;
+        gap: 17px;
+        min-height: 90px;
+      }
+      .film:hover {
+        border-color: var(--red);
+      }
+      .poster {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        flex: none;
+        width: 50px;
+        height: 72px;
+        border-radius: 5px;
+        background: #263247;
+        box-shadow: inset 0 0 0 1px #ffffff15;
+      }
+      .poster:before,
+      .poster:after {
+        content: "";
+        position: absolute;
+      }
+      .komet {
+        background: linear-gradient(145deg, #391640, #100e28);
+      }
+      .komet:before {
+        width: 19px;
+        height: 90px;
+        transform: rotate(37deg);
+        left: 26px;
+        top: -31px;
+        background: linear-gradient(transparent, #f83260 65%, #ffb366);
+        border-radius: 50%;
+      }
+      .komet:after {
+        width: 18px;
+        height: 18px;
+        left: 5px;
+        bottom: 14px;
+        background: #ffe5ad;
+        border-radius: 50%;
+        box-shadow: 0 0 14px #ff5638;
+      }
+      .fernweh {
+        background:
+          radial-gradient(circle at 55% 35%, #fff1b0 0 19%, transparent 20%),
+          linear-gradient(#c65747, #f6aa63);
+      }
+      .fernweh:before,
+      .fernweh:after {
+        inset: 22% -10% 0;
+        background: #77334d;
+        clip-path: polygon(
+          0 36%,
+          28% 18%,
+          70% 75%,
+          100% 44%,
+          100% 100%,
+          0 100%
+        );
+      }
+      .fernweh:after {
+        background: #212137;
+        transform: scaleX(-1) translateY(12px);
+      }
+      .after {
+        background: linear-gradient(#137b95 0 53%, #072c52 53%);
+      }
+      .after:before {
+        width: 36px;
+        height: 36px;
+        background: #ffb348;
+        border-radius: 50%;
+        left: 7px;
+        top: 13px;
+      }
+      .after:after {
+        inset: 53% 0 0;
+        background:
+          repeating-linear-gradient(0deg, #083858 0 3px, transparent 3px 5px),
+          linear-gradient(90deg, #126f88, #ffd37e, #126f88);
+      }
+      .nord {
+        background: linear-gradient(160deg, #071632, #1e696e);
+      }
+      .nord:before {
+        inset: -25px -12px 15px;
+        transform: skewY(-30deg);
+        background: repeating-radial-gradient(
+          ellipse at 50% 0,
+          transparent 0 6px,
+          #66ffd2 8px,
+          transparent 12px
+        );
+      }
+      .nord:after {
+        inset: 58% 0 0;
+        background: #08172b;
+        clip-path: polygon(
+          0 70%,
+          35% 20%,
+          55% 55%,
+          80% 0,
+          100% 46%,
+          100% 100%,
+          0 100%
+        );
+      }
+      .solaris {
+        background: repeating-radial-gradient(
+          circle at 60% 45%,
+          #ffaf65 0 1px,
+          #a6372e 2px 5px
+        );
+      }
+      .solaris:after {
+        inset: 16px 5px;
+        background: #210f25;
+        border-radius: 50%;
+        box-shadow: 3px 0 #fff3bb;
+      }
+      .echo {
+        background: repeating-radial-gradient(
+          ellipse at 0 50%,
+          #162354 0 4px,
+          #ac9dff 5px 7px
+        );
+      }
+      .echo:after {
+        inset: 0;
+        background: linear-gradient(135deg, transparent 50%, #f6658766 50%);
+      }
+      .meteor {
+        background:
+          radial-gradient(circle at 62% 35%, #f9ffbe 0 12%, transparent 13%),
+          repeating-linear-gradient(55deg, #112638 0 7px, #39b9b3 8px 10px);
+      }
+      .details {
+        flex: 1;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .title {
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.4px;
+      }
+      .runtime,
+      .left {
+        font-size: 14px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .left {
+        font-weight: 500;
+      }
+      .exact {
+        color: #fff;
+      }
+      .arrow {
+        height: 10px;
+        width: 10px;
+        border-right: 2px solid #bfc5d1;
+        border-top: 2px solid #bfc5d1;
+        transform: rotate(45deg);
+        margin-left: 4px;
+      }
+      .film:hover .arrow {
+        border-color: var(--red);
+      }
+      .discover {
+        margin-top: 23px;
+        padding-top: 20px;
+        border-top: 1px solid #2b303d;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      .secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 12px 18px;
+        font-weight: 650;
+        font-size: 15px;
+        background: transparent;
+      }
+      .spark {
+        color: #ff5361;
+        font-size: 21px;
+        line-height: 1;
+      }
+      .empty,
+      .result {
+        background: var(--panel);
+        border: 1px solid #303748;
+        border-radius: 14px;
+        padding: 30px;
+      }
+      .empty p,
+      .result p {
+        margin-top: 8px;
+      }
+      .result {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        margin-bottom: 20px;
+      }
+      .result .poster {
+        width: 50px;
+        height: 72px;
+        transform: scale(1.35);
+        margin: 14px 9px;
+      }
+      .result h2 {
+        font-size: 26px;
+        margin-top: 7px;
+      }
+      .result .eyebrow {
+        letter-spacing: 1.3px;
+      }
+      .result .eyebrow:before {
+        display: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 540px) {
+        .bar {
+          min-height: 64px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .logo {
+          width: 25px;
+          height: 25px;
+        }
+        main {
+          padding-top: 30px;
+        }
+        .limits {
+          gap: 6px;
+        }
+        .limits button {
+          font-size: 14px;
+          padding: 13px 0;
+        }
+        .film {
+          gap: 12px;
+          padding-right: 14px;
+        }
+        .details {
+          flex-direction: column;
+          gap: 5px;
+        }
+        .title {
+          font-size: 17px;
+        }
+        .left,
+        .runtime {
+          font-size: 13px;
+        }
+        .discover {
+          flex-direction: column;
+          align-items: stretch;
+          text-align: center;
+          gap: 10px;
+        }
+        .summary h2 {
+          font-size: 17px;
+        }
+        .summary span {
+          font-size: 12px;
+        }
+        .result {
+          padding: 22px 16px;
+          gap: 16px;
+        }
+        .result h2 {
+          font-size: 22px;
+        }
+        .test {
+          font-size: 10px;
+          letter-spacing: 1px;
+        }
+        .arrow {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 355px) {
+        .bar,
+        main {
+          width: calc(100% - 24px);
+        }
+        .film {
+          gap: 9px;
+        }
+        .poster {
+          width: 44px;
+          height: 66px;
+        }
+        .arrow {
+          display: none;
+        }
+        .summary {
+          flex-wrap: wrap;
+        }
+        .brand {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"></span>Popcorn Society
+        </div>
+        <span class="test">Testdaten</span>
+      </div>
+    </header>
+    <main>
+      <div class="eyebrow">WatchlistTonight</div>
+      <h1>Meine Watchlist</h1>
+      <section id="watch">
+        <h2 id="question">Wie viel Zeit hast du heute?</h2>
+        <div class="limits" role="group" aria-labelledby="question">
+          <button data-limit="60" aria-pressed="false">60 Min.</button
+          ><button data-limit="90" aria-pressed="true">90 Min.</button
+          ><button data-limit="105" aria-pressed="false">105 Min.</button
+          ><button data-limit="120" aria-pressed="false">120 Min.</button>
+        </div>
+        <div class="summary">
+          <h2 id="count" aria-live="polite"></h2>
+          <span id="sort">Kürzeste zuerst</span>
+        </div>
+        <div class="list" id="list"></div>
+        <div class="discover">
+          <p>Lust auf etwas anderes?</p>
+          <button class="secondary" data-discover>
+            <span class="spark" aria-hidden="true">✦</span>Neues entdecken
+          </button>
+        </div>
+      </section>
+      <section id="detail" hidden>
+        <div class="result" id="result"></div>
+        <button class="secondary" data-reset>
+          <span aria-hidden="true">←</span> Zurück
+        </button>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const movies = [
+            ["After Sun", 89, "after"],
+            ["Nordlicht", 90, "nord"],
+            ["Solaris", 91, "solaris"],
+            ["Komet", 78, "komet"],
+            ["Fernweh", 85, "fernweh"],
+            ["Echo", 105, "echo"],
+            ["Orbit", null, "orbit"],
+          ],
+          $ = (s) => document.querySelector(s),
+          watch = $("#watch"),
+          detail = $("#detail"),
+          list = $("#list"),
+          limits = [...document.querySelectorAll("[data-limit]")];
+        let limit = 90,
+          previous;
+        function el(tag, cls, txt) {
+          const n = document.createElement(tag);
+          n.className = cls;
+          if (txt !== undefined) n.textContent = txt;
+          return n;
+        }
+        function poster(cls) {
+          const n = el("span", "poster " + cls);
+          n.setAttribute("aria-hidden", "true");
+          return n;
+        }
+        function remaining(min) {
+          return limit === min ? "Passt genau" : limit - min + " Min. übrig";
+        }
+        function render() {
+          limits.forEach((b) =>
+            b.setAttribute("aria-pressed", String(+b.dataset.limit === limit)),
+          );
+          const fits = movies
+            .filter((m) => Number.isFinite(m[1]) && m[1] <= limit)
+            .sort((a, b) => a[1] - b[1]);
+          $("#count").textContent = fits.length
+            ? fits.length + " passende Filme"
+            : "Keine passenden Filme";
+          $("#sort").hidden = !fits.length;
+          list.replaceChildren();
+          if (!fits.length) {
+            const box = el("div", "empty");
+            box.append(
+              el("h2", "", "Heute etwas kürzer?"),
+              el(
+                "p",
+                "",
+                "Kein Film deiner Watchlist passt in " +
+                  limit +
+                  " Minuten. Wähle mehr Zeit oder entdecke einen neuen Titel.",
+              ),
+            );
+            list.append(box);
+          }
+          for (const m of fits) {
+            const [title, min, cls] = m,
+              b = el("button", "film"),
+              info = el("span", "details");
+            b.dataset.pick = title;
+            info.append(
+              el("span", "title", title),
+              el("span", "runtime", min + " Min."),
+            );
+            b.append(
+              poster(cls),
+              info,
+              el(
+                "span",
+                "left" + (limit === min ? " exact" : ""),
+                remaining(min),
+              ),
+              el("span", "arrow"),
+            );
+            b.addEventListener("click", () => show(m, b, false));
+            list.append(b);
+          }
+        }
+        function show([title, min, cls], button, fresh) {
+          previous = button;
+          watch.hidden = true;
+          detail.hidden = false;
+          const box = $("#result"),
+            info = el("div", ""),
+            heading = el(
+              "h2",
+              "",
+              fresh ? title : "Du hast „" + title + "“ gewählt.",
+            );
+          heading.tabIndex = -1;
+          info.append(
+            el(
+              "div",
+              "eyebrow",
+              fresh ? "Neu entdecken · Beispieltitel" : "Auswahl bestätigt",
+            ),
+            heading,
+            el("p", "", min + " Min. · " + remaining(min)),
+          );
+          box.replaceChildren(poster(cls), info);
+          heading.focus();
+        }
+        limits.forEach((b) =>
+          b.addEventListener("click", () => {
+            limit = +b.dataset.limit;
+            render();
+          }),
+        );
+        const discover = $("[data-discover]");
+        discover.addEventListener("click", () =>
+          show(["Meteor", 58, "meteor"], discover, true),
+        );
+        $("[data-reset]").addEventListener("click", () => {
+          detail.hidden = true;
+          watch.hidden = false;
+          previous.focus();
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

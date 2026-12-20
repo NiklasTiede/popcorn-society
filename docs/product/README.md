@@ -1,9 +1,11 @@
 # Popcorn Society product desk
 
-Open **Product** in Orca. Use Product Strategy for a new idea, Product Research
+Open **Product** in Orca. Use Product Lead for a new idea, Product Research
 for evidence, and Backlog Refinement for a technical breakdown. Use the
-`popcorn-product` skill in each chat. Strategy owns the durable notes.
+`popcorn-product` skill in each chat. The Lead owns the durable notes.
 Research and Refinement supply recommendations. Start with the user's problem.
+
+[Discovery workflow and memory](discovery.md) · [Compare two ideas](experiments/watchlist/vergleich.md) · [Watchlist pilot](experiments/watchlist/results.md)
 
 [Vision](vision.md) · [Principles](principles.md) · [User hypotheses](personas.md) ·
 [Roadmap](roadmap.md) · [Decision log](decisions/README.md) · [Ticket](ticket.md)

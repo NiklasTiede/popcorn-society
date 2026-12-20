@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Meine Watchlist · Popcorn Society</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0a0c12;
+        color: #faf9f6;
+        font-family: Arial, Helvetica, sans-serif;
+        min-height: 100vh;
+      }
+      header {
+        border-bottom: 1px solid #292e3a;
+        background: #0d1018;
+      }
+      .bar,
+      main {
+        width: min(1120px, 90%);
+        margin: auto;
+      }
+      .bar,
+      .brand,
+      .top,
+      .limits,
+      .actions,
+      .bottom,
+      .time,
+      .meta {
+        display: flex;
+        align-items: center;
+      }
+      .bar {
+        height: 76px;
+        justify-content: space-between;
+      }
+      .brand {
+        gap: 11px;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.8px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 38px;
+      }
+      .test {
+        color: #bfc5d1;
+        font-size: 12px;
+        border: 1px solid #394052;
+        padding: 6px 11px;
+        border-radius: 6px;
+      }
+      main {
+        padding: 42px 0;
+      }
+      .top,
+      .bottom {
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 2.7px;
+        text-transform: uppercase;
+        color: #ff6472;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .eyebrow:before {
+        content: "";
+        width: 22px;
+        height: 2px;
+        background: #ff2d3f;
+      }
+      h1 {
+        font-size: clamp(32px, 4vw, 48px);
+        letter-spacing: -2px;
+        margin: 10px 0 0;
+        line-height: 1.08;
+      }
+      .question {
+        font-size: 14px;
+        color: #bfc5d1;
+        margin: 0 0 10px;
+      }
+      .limits {
+        gap: 6px;
+        background: #141925;
+        padding: 5px;
+        border-radius: 12px;
+        border: 1px solid #2b3140;
+      }
+      button {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        color: #faf9f6;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: transparent;
+        min-height: 46px;
+        padding: 0 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition:
+          background 0.18s,
+          border-color 0.18s;
+      }
+      button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 4px;
+      }
+      button:hover {
+        background: #303746;
+      }
+      .limits button {
+        padding: 0 19px;
+        min-height: 40px;
+        color: #bfc5d1;
+      }
+      .limits [aria-pressed="true"],
+      .primary {
+        background: #ff2d3f;
+        color: #090b11;
+      }
+      .limits [aria-pressed="true"]:hover,
+      .primary:hover {
+        background: #ff5664;
+      }
+      .poster {
+        margin-top: 30px;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 20px;
+        background: #141925;
+        min-height: clamp(440px, 54vh, 590px);
+        display: flex;
+        align-items: flex-end;
+        border: 1px solid #ffffff1c;
+        box-shadow: 0 20px 60px #0003;
+      }
+      .art,
+      .shade {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+      }
+      .shade {
+        z-index: -1;
+        background:
+          linear-gradient(90deg, #090b14ed 0%, #0b0d17b5 29%, transparent 68%),
+          linear-gradient(0deg, #080a13bf, transparent 48%);
+      }
+      .content {
+        padding: clamp(28px, 5vw, 64px);
+        width: 100%;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 11px;
+        font-weight: bold;
+        color: #fff;
+      }
+      .tag:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ff2d3f;
+        box-shadow: 0 0 12px #ff2d3f;
+      }
+      .meta {
+        gap: 20px;
+        flex-wrap: wrap;
+        margin: 20px 0 32px;
+        font-size: 17px;
+      }
+      .time {
+        gap: 8px;
+        font-weight: 700;
+      }
+      .rest {
+        color: #eeeef2;
+        border-left: 1px solid #ffffff65;
+        padding-left: 20px;
+      }
+      .actions {
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .actions button {
+        min-height: 52px;
+        padding: 0 23px;
+      }
+      .secondary {
+        background: #111520bc;
+        border-color: #ffffff60;
+      }
+      .secondary:hover {
+        background: #282e3d;
+      }
+      .actions svg,
+      .bottom svg,
+      .time svg {
+        width: 19px;
+        height: 19px;
+        flex: none;
+      }
+      h2 {
+        font-size: clamp(64px, 8vw, 110px);
+        line-height: 0.98;
+        margin: 18px 0 0;
+        letter-spacing: -0.065em;
+        font-weight: 800;
+        text-shadow: 0 3px 30px #0003;
+      }
+      .bottom {
+        padding: 22px 2px;
+        color: #bfc5d1;
+        font-size: 15px;
+      }
+      .bottom button {
+        border-color: #393f50;
+        background: #141925;
+      }
+      .bottom button:hover {
+        background: #292f3e;
+      }
+      .bottom svg {
+        color: #ff6170;
+      }
+      .message {
+        font-size: clamp(34px, 5vw, 62px);
+        letter-spacing: -0.045em;
+        max-width: 720px;
+      }
+      .description {
+        color: #e0e2ea;
+        font-size: 18px;
+        line-height: 1.5;
+        margin: 19px 0 28px;
+      }
+      .empty .art {
+        opacity: 0.24;
+      }
+      .empty .shade {
+        background: linear-gradient(90deg, #101421ed, #10142160);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 760px) {
+        .bar {
+          height: 65px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand svg {
+          width: 29px;
+        }
+        .test {
+          font-size: 11px;
+        }
+        main {
+          padding: 28px 0;
+        }
+        .top {
+          align-items: stretch;
+          flex-direction: column;
+          gap: 24px;
+        }
+        .limits button {
+          flex: 1;
+          padding: 0 7px;
+        }
+        .poster {
+          margin-top: 20px;
+          min-height: 525px;
+          border-radius: 15px;
+        }
+        .content {
+          padding: 25px 22px;
+        }
+        .shade {
+          background: linear-gradient(
+            0deg,
+            #090c16 0%,
+            #090c16e8 24%,
+            #090c1650 61%,
+            transparent 85%
+          );
+        }
+        .art {
+          width: 175%;
+          height: 83%;
+          left: -66%;
+          top: -3%;
+        }
+        .actions {
+          gap: 10px;
+        }
+        .actions button {
+          padding: 0 15px;
+          flex: 1;
+          white-space: nowrap;
+          font-size: 14px;
+        }
+        .meta {
+          font-size: 15px;
+          gap: 13px;
+          margin: 16px 0 24px;
+        }
+        .rest {
+          padding-left: 13px;
+        }
+        .bottom {
+          flex-direction: column;
+          gap: 13px;
+          text-align: center;
+        }
+        .bottom button {
+          width: 100%;
+        }
+        h2 {
+          font-size: clamp(49px, 13vw, 76px);
+        }
+        .message {
+          font-size: 38px;
+        }
+        .description {
+          font-size: 16px;
+        }
+        .question {
+          margin-bottom: 8px;
+        }
+      }
+      @media (max-width: 400px) {
+        .actions button {
+          flex-basis: 100%;
+        }
+        .poster {
+          min-height: 545px;
+        }
+        .content {
+          padding: 22px 18px;
+        }
+        .limits button {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 40 44" aria-hidden="true">
+            <path
+              fill="#faf9f6"
+              d="M5 18a6 6 0 0 1 1-11 7 7 0 0 1 12-3A7 7 0 0 1 31 7a6 6 0 0 1 3 11Z"
+            />
+            <path fill="#FF2D3F" d="M2 15h36l-5 26H7Z" />
+            <path fill="#faf9f6" d="M9 15h5l2 26h-5zm14 0h6l-2 26h-5z" />
+            <path stroke="#0A0C12" stroke-width="2" d="M2 15h36" /></svg
+          >Popcorn Society
+        </div>
+        <span class="test">Testdaten</span>
+      </div>
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <div class="eyebrow">Heute Abend</div>
+          <h1>Meine Watchlist</h1>
+        </div>
+        <div>
+          <p class="question" id="question">Wie viel Zeit hast du?</p>
+          <div class="limits" role="group" aria-labelledby="question">
+            <button data-limit="60" aria-pressed="false">60 Min</button
+            ><button data-limit="90" aria-pressed="true">90 Min</button
+            ><button data-limit="105" aria-pressed="false">105 Min</button
+            ><button data-limit="120" aria-pressed="false">120 Min</button>
+          </div>
+        </div>
+      </div>
+      <section class="poster" id="poster" aria-label="Filmauswahl">
+        <svg
+          class="art"
+          viewBox="0 0 1120 540"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#17152e" />
+              <stop offset=".48" stop-color="var(--sky,#b53750)" />
+              <stop offset=".76" stop-color="var(--light,#ff9164)" />
+              <stop offset="1" stop-color="#2b182d" />
+            </linearGradient>
+            <linearGradient id="sun" x2="0" y2="1">
+              <stop stop-color="var(--light,#ffdb92)" />
+              <stop offset="1" stop-color="var(--hot,#ff3a42)" />
+            </linearGradient>
+            <linearGradient id="water" x2="0" y2="1">
+              <stop stop-color="var(--sky,#ba3850)" />
+              <stop offset="1" stop-color="#101327" />
+            </linearGradient>
+            <clipPath id="disc"><circle cx="825" cy="219" r="174" /></clipPath>
+            <filter id="grain">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency=".65"
+                numOctaves="3"
+                stitchTiles="stitch"
+              />
+            </filter>
+            <pattern
+              id="stars"
+              width="239"
+              height="131"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                fill="#fff1d4"
+                d="M23 23h2v2h-2zM147 66h1v1h-1zM78 108h2v2h-2zM212 17h1v1h-1zM179 114h2v2h-2zM55 49h1v1h-1zM115 14h1v1h-1z"
+              />
+            </pattern>
+          </defs>
+          <rect width="1120" height="540" fill="url(#sky)" />
+          <rect width="1120" height="260" fill="url(#stars)" opacity=".7" />
+          <g id="orb">
+            <circle
+              cx="825"
+              cy="219"
+              r="194"
+              fill="none"
+              stroke="#ffe7b0"
+              opacity=".28"
+            />
+            <circle
+              cx="825"
+              cy="219"
+              r="216"
+              fill="none"
+              stroke="#ffe7b0"
+              opacity=".14"
+            />
+            <g clip-path="url(#disc)" fill="url(#sun)">
+              <path
+                d="M640 40h370v140H640zm0 144h370v20H640zm0 25h370v18H640zm0 24h370v16H640zm0 23h370v14H640zm0 23h370v12H640zm0 22h370v10H640zm0 21h370v9H640zm0 22h370v7H640z"
+              />
+            </g>
+          </g>
+          <g id="streak" stroke="#fff1ce" fill="none">
+            <path d="M1048 27 952 86" stroke-width="2" />
+            <path d="M1050 27 969 77" stroke-width="4" opacity=".3" />
+            <circle cx="952" cy="86" r="3" fill="#fff" />
+          </g>
+          <path
+            fill="#60233f"
+            d="M0 260 184 129 313 260 454 184 542 236 631 202 689 263 724 249 816 328 908 259 950 270 1057 175 1120 220V380H0Z"
+          />
+          <path
+            fill="#351c38"
+            d="M0 324 328 164 449 279 499 252 564 280 624 260 724 313 786 338 876 325 976 257 1001 263 1120 193V390H0Z"
+          />
+          <path
+            fill="#19172d"
+            d="M0 350 288 248 441 322 520 297 595 313 660 299 746 346 840 358 925 322 970 317 1063 270 1120 277V396H0Z"
+          />
+          <path fill="url(#water)" d="M0 359H1120V540H0z" />
+          <g fill="var(--light,#ffbd83)" opacity=".8">
+            <path
+              d="m731 360 195 1-180 3zm38 7 110 1-132 3zm-41 9 184-2-62 4zm66 7 102 1-151 3zm-81 11 160-3-18 4zm75 6 128 2-183 2zm-42 13 110-5 44 3zm32 8 93 2-145 4zm-42 15 183-7-48 5zm52 8 71-2 40 4-141 3zm-64 16 145-5-21 5zm16 13 151-7-41 6zm18 12 104-4 18 4zm-7 15 116-6-25 5z"
+            />
+          </g>
+          <path
+            fill="#101427"
+            d="M1120 295 1080 307 1021 345 942 366 914 375 1009 378 964 397 1120 393ZM0 300 529 340 646 349 737 375 605 383 696 391 520 422 0 410Z"
+          />
+          <path
+            fill="#0a0e1c"
+            d="m1120 367-60 24-64 13-38 25-49 10-24 25-44 11-50 65h329ZM0 368l490 14 97 31 64 4 83 52 47 71H0Z"
+          />
+          <g fill="#080b16" transform="translate(951 423)">
+            <circle cy="-48" r="5" />
+            <path
+              d="M-5-42Q0-45 6-41L9-21 5-20 4 1H0L-2-17-5 1H-9L-7-20-11-22Z"
+            />
+          </g>
+          <path
+            d="M670 148q9-2 14 4 3-8 15-9m-69 31q7-2 11 3 4-7 12-7m53-44q6-2 10 3 3-6 10-7"
+            stroke="#28172a"
+            stroke-width="2.5"
+            fill="none"
+          />
+          <rect
+            width="1120"
+            height="540"
+            filter="url(#grain)"
+            opacity=".12"
+            style="mix-blend-mode: screen"
+          />
+        </svg>
+        <div class="shade"></div>
+        <div class="content" aria-live="polite" aria-atomic="true">
+          <div class="tag" id="tag"></div>
+          <h2 id="title" tabindex="-1"></h2>
+          <div class="meta" id="meta">
+            <span class="time"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 6v6l4 2" /></svg
+              ><span id="duration"></span></span
+            ><span class="rest" id="rest"></span>
+          </div>
+          <p id="description" class="description" hidden></p>
+          <div class="actions">
+            <button class="primary" data-pick="After Sun" id="pick">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 3v18l15-9z" /></svg
+              >Diesen wählen</button
+            ><button class="secondary" data-more id="more">
+              Nächster Film<svg
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M4 12h16m-7-7 7 7-7 7" />
+              </svg></button
+            ><button class="secondary" data-reset id="reset" hidden>
+              Zurück
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="bottom" id="bottom">
+        <span>Noch nicht das Richtige dabei?</span
+        ><button data-discover id="discover">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="m10 3 2.5 7.5L20 13l-7.5 2.5L10 23l-2.5-7.5L0 13l7.5-2.5Z"
+            />
+            <path d="M19 1v7m-3.5-3.5h7" /></svg
+          >Neues entdecken
+        </button>
+      </div>
+    </main>
+    <script>
+      (() => {
+        const films = [
+            ["After Sun", 89, "#b53750", "#ffda90", "#ff3845"],
+            ["Nordlicht", 90, "#126b7e", "#aeffe0", "#18c6ae"],
+            ["Solaris", 91, "#6832ae", "#ffe1ad", "#e455bf"],
+            ["Komet", 78, "#9c351f", "#ffedb5", "#ff721d"],
+            ["Fernweh", 85, "#315d99", "#ffcfaa", "#fa7183"],
+            ["Echo", 105, "#463c99", "#cec7ff", "#7261ff"],
+            ["Orbit", null],
+          ],
+          meteor = ["Meteor", 58, "#354897", "#fff0bb", "#ff7040"];
+        const $ = (id) => document.getElementById(id),
+          limits = [...document.querySelectorAll("[data-limit]")];
+        let limit = 90,
+          index = 0,
+          mode = "list";
+        function render(focus = false) {
+          const available = films.filter(
+              (f) => Number.isFinite(f[1]) && f[1] <= limit,
+            ),
+            discovery = mode === "discover",
+            confirmed = mode === "picked",
+            film = discovery ? meteor : available[index],
+            empty = !film,
+            list = mode === "list";
+          limits.forEach((b) =>
+            b.setAttribute("aria-pressed", String(+b.dataset.limit === limit)),
+          );
+          $("poster").classList.toggle("empty", empty);
+          $("tag").textContent = confirmed
+            ? "Auswahl bestätigt"
+            : discovery
+              ? "Neues entdecken · Beispiel"
+              : empty
+                ? "Meine Watchlist"
+                : "Passt in deine Zeit";
+          $("title").textContent = empty
+            ? "Kein Film passt in deine Zeit."
+            : film[0];
+          $("title").classList.toggle("message", empty);
+          $("meta").hidden = empty;
+          $("description").hidden = !empty && !confirmed;
+          $("description").textContent = empty
+            ? "Für 60 Minuten gibt es keinen passenden Titel auf deiner Watchlist."
+            : confirmed
+              ? "Du hast „" + film[0] + "“ für heute Abend gewählt."
+              : "";
+          $("pick").hidden = !list || empty;
+          $("more").hidden = !list || available.length < 2;
+          $("reset").hidden = list;
+          $("bottom").hidden = !list;
+          if (film) {
+            $("duration").textContent = film[1] + " Min";
+            const left = limit - film[1];
+            $("rest").textContent =
+              left === 0 ? "0 Min übrig · Punktlandung" : left + " Min übrig";
+            ["--sky", "--light", "--hot"].forEach((key, i) =>
+              $("poster").style.setProperty(key, film[i + 2]),
+            );
+            const n = discovery ? 6 : films.indexOf(film);
+            $("orb").setAttribute(
+              "transform",
+              "translate(" +
+                [0, -45, 28, 5, -30, 22, -12][n] +
+                " " +
+                [0, 24, -12, 36, 8, 18, -8][n] +
+                ")",
+            );
+            $("streak").setAttribute(
+              "transform",
+              discovery || n === 3
+                ? "translate(-50 2) scale(1.1)"
+                : "translate(0 0)",
+            );
+          }
+          if (list && !empty) {
+            $("pick").dataset.pick = film[0];
+            $("pick").setAttribute("aria-label", film[0] + " wählen");
+          } else $("pick").removeAttribute("data-pick");
+          if (focus) $("title").focus({ preventScroll: true });
+        }
+        limits.forEach(
+          (b) =>
+            (b.onclick = () => {
+              limit = Number(b.dataset.limit);
+              index = 0;
+              mode = "list";
+              render();
+            }),
+        );
+        $("more").onclick = () => {
+          index =
+            (index + 1) %
+            films.filter((f) => Number.isFinite(f[1]) && f[1] <= limit).length;
+          render();
+        };
+        $("pick").onclick = () => {
+          mode = "picked";
+          render(true);
+        };
+        $("discover").onclick = () => {
+          mode = "discover";
+          render(true);
+        };
+        $("reset").onclick = () => {
+          const fromDiscovery = mode === "discover";
+          mode = "list";
+          render();
+          $(fromDiscovery ? "discover" : "pick").focus();
+        };
+        render();
+      })();
+    </script>
+  </body>
+</html>

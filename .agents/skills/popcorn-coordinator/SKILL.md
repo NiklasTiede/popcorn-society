@@ -31,3 +31,6 @@ changes before proposing integration. Ask before publishing anything externally.
 Route planning to Product using docs/product/README.md. For dispatched tickets
 inspect the ai-review check and the matching report before handoff. After two
 corrections escalate outstanding findings to the user. Never auto-approve a PR.
+
+For product work start with the owner-approved experiment and refinement packet
+in docs/product/discovery.md. A prototype or draft alone never authorizes dispatch.

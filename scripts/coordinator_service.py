@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 
+from workspace_config import COORDINATOR
 from workspace import orca
 from ticket_queue import registry, registry_head
 
@@ -43,10 +44,7 @@ def configure(action):
             "Already installed. Stop the corresponding timer before reinstalling."
         )
     current = orca("worktree", "current")["worktree"]
-    if (
-        current["isMainWorktree"]
-        or current["displayName"] != "00 · Popcorn Coordinator"
-    ):
+    if current["isMainWorktree"] or current["displayName"] != COORDINATOR["name"]:
         raise SystemExit("Install from the coordinator workspace.")
     paths = [str(Path(sys.executable).parent)]
     tools = ["orca", "gh", "git"]
@@ -59,7 +57,11 @@ def configure(action):
             raise SystemExit(f"Missing {tool}")
         paths.append(str(Path(exe).parent))
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    from workspace_config import CONFIG
+
+    shutil.copyfile(CONFIG, directory / CONFIG.name)
     for name in (
+        "workspace_config.py",
         "coordinator.py",
         "ticket_queue.py",
         "workspace.py",

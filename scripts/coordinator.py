@@ -9,7 +9,8 @@ import subprocess
 import sys
 import tempfile
 
-from ticket_queue import SLOTS, github, plan, priority, snapshot
+from ticket_queue import github, plan, priority, snapshot, visible_slots
+from workspace_config import COORDINATOR
 from workspace import COMMON, orca
 
 STATUS = Path(".dev/coordinator.json")
@@ -76,7 +77,7 @@ def verification(tree):
 def summarize(trees, agents, issues, prs):
     slots, ready = plan(trees, issues, prs)
     result = []
-    for slot in SLOTS:
+    for slot in visible_slots(slots):
         tree = slots.get(slot)
         if not tree:
             result.append(dict(slot=slot, status="available"))
@@ -112,10 +113,7 @@ def summarize(trees, agents, issues, prs):
 
 def collect():
     current, trees = snapshot()
-    if (
-        current["isMainWorktree"]
-        or current["displayName"] != "00 · Popcorn Coordinator"
-    ):
+    if current["isMainWorktree"] or current["displayName"] != COORDINATOR["name"]:
         raise SystemExit("Run from the coordinator workspace.")
     return summarize(
         trees,

@@ -12,6 +12,14 @@ import ticket_queue as queue  # noqa: E402
 
 
 class MonitorTests(unittest.TestCase):
+    def test_lower_capacity_preserves_running_slot_and_caps_new_starts(self):
+        with patch.dict(queue.ENGINEERING, slots=1):
+            self.assertEqual(queue.visible_slots({3: {}}), [3])
+            self.assertEqual(queue.visible_slots({2: {}, 3: {}}), [2, 3])
+            self.assertEqual(queue.visible_slots({}), [1])
+        with patch.dict(queue.ENGINEERING, slots=2):
+            self.assertEqual(queue.visible_slots({3: {}}), [1, 3])
+
     def test_checks(self):
         for states, expected in [
             ([], "unknown"),
