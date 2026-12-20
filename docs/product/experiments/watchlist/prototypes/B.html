@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Meine Watchlist · Popcorn Society</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0a0c12;
+        color: #faf9f6;
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          sans-serif;
+        --muted: #bfc5d1;
+        --red: #ff2d3f;
+      }
+      header {
+        border-bottom: 1px solid #272c38;
+      }
+      .wrap {
+        width: min(1160px, 90%);
+        margin: auto;
+      }
+      .bar,
+      .brand,
+      .row,
+      .limits,
+      .meta {
+        display: flex;
+        align-items: center;
+      }
+      .bar,
+      .row,
+      .meta {
+        justify-content: space-between;
+      }
+      .bar {
+        height: 80px;
+      }
+      .brand {
+        gap: 12px;
+        font-weight: 800;
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      .brand svg {
+        width: 35px;
+        height: 38px;
+      }
+      .bar > span {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      main {
+        padding: 54px 0 40px;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 2.2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .eyebrow:before {
+        content: "";
+        width: 24px;
+        height: 3px;
+        background: var(--red);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(36px, 4.7vw, 64px);
+        line-height: 1.1;
+        letter-spacing: -0.055em;
+        margin: 12px 0 14px;
+      }
+      h1 i {
+        color: var(--red);
+        font-style: normal;
+      }
+      p {
+        color: var(--muted);
+      }
+      .row {
+        gap: 28px;
+        align-items: flex-end;
+      }
+      .time {
+        flex-shrink: 0;
+      }
+      .time > span {
+        display: block;
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .limits {
+        background: #141925;
+        border: 1px solid #2b3140;
+        border-radius: 13px;
+        padding: 5px;
+        gap: 4px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: transparent;
+        border: 0;
+        font-weight: 650;
+        transition:
+          background 0.18s,
+          border-color 0.18s,
+          transform 0.18s;
+      }
+      button:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 5px;
+      }
+      button:hover {
+        background: #282f40;
+      }
+      .limits button {
+        padding: 11px 19px;
+        border-radius: 9px;
+        font-variant-numeric: tabular-nums;
+      }
+      .limits [aria-pressed="true"],
+      .primary {
+        background: var(--red);
+        color: #0a0c12;
+        font-weight: 800;
+      }
+      .limits [aria-pressed="true"]:hover,
+      .primary:hover {
+        background: #ff5967;
+      }
+      .section {
+        margin: 44px 0 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .section h2 {
+        font-size: 21px;
+        letter-spacing: -0.5px;
+      }
+      .count {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 23px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #141925;
+        border-radius: 17px;
+        border: 1px solid #2a3040;
+        padding: 0;
+        text-align: left;
+        width: 100%;
+      }
+      .card:hover {
+        transform: translateY(-4px);
+        border-color: #ff5867;
+        background: #1a2030;
+      }
+      .art {
+        width: 100%;
+        display: block;
+        aspect-ratio: 360/320;
+      }
+      .info {
+        padding: 20px 21px 23px;
+        width: 100%;
+      }
+      .meta {
+        gap: 8px;
+      }
+      .title {
+        font-size: 23px;
+        letter-spacing: -0.7px;
+        font-weight: 750;
+      }
+      .duration {
+        font-size: 14px;
+        color: #e3e6ee;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .duration:before {
+        content: "";
+        width: 12px;
+        height: 12px;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+        background:
+          linear-gradient(currentColor, currentColor) 50% 30%/1px 5px no-repeat,
+          linear-gradient(currentColor, currentColor) 70% 60%/4px 1px no-repeat;
+      }
+      .reason {
+        display: block;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 400;
+        margin: 7px 0 20px;
+        min-height: 42px;
+      }
+      .choose {
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .arrow {
+        color: #ff5867;
+        font-size: 23px;
+        line-height: 1;
+      }
+      .actions {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin: 28px 0 38px;
+      }
+      .outline,
+      .primary {
+        border-radius: 10px;
+        padding: 13px 23px;
+        font-size: 15px;
+      }
+      .outline {
+        border: 1px solid #41495c;
+      }
+      .spark {
+        color: #ff5262;
+        margin-right: 9px;
+        font-size: 19px;
+        vertical-align: -1px;
+      }
+      .empty,
+      .result {
+        background: #141925;
+        border: 1px solid #2a3040;
+        border-radius: 18px;
+        text-align: center;
+        padding: 62px 24px;
+      }
+      .empty h2,
+      .result h2 {
+        font-size: 28px;
+        letter-spacing: -0.8px;
+        margin-bottom: 10px;
+      }
+      .result {
+        max-width: 650px;
+        margin: 40px auto;
+      }
+      .result .art {
+        max-width: 300px;
+        border-radius: 12px;
+        margin: 0 auto 25px;
+      }
+      .result button {
+        margin-top: 28px;
+      }
+      .result .eyebrow {
+        justify-content: center;
+        margin-bottom: 16px;
+      }
+      .compare {
+        border-top: 1px solid #292e3a;
+        padding: 26px 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+      }
+      .compare strong {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 5px;
+      }
+      .compare p,
+      footer {
+        font-size: 13px;
+      }
+      footer {
+        color: var(--muted);
+        padding: 0 0 28px;
+      }
+      .dot {
+        color: var(--red);
+        margin: 0 7px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 850px) {
+        .row {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .grid {
+          gap: 13px;
+        }
+        .info {
+          padding: 15px;
+        }
+        .title {
+          font-size: 19px;
+        }
+        .meta {
+          flex-wrap: wrap;
+        }
+        .reason {
+          min-height: 63px;
+        }
+      }
+      @media (max-width: 680px) {
+        .bar {
+          height: 68px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 7px;
+        }
+        .brand svg {
+          width: 27px;
+        }
+        .bar > span {
+          font-size: 12px;
+        }
+        main {
+          padding-top: 34px;
+        }
+        .time,
+        .limits {
+          width: 100%;
+        }
+        .limits button {
+          flex: 1;
+          padding: 11px 4px;
+        }
+        .grid,
+        .compare {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .section {
+          margin-top: 32px;
+        }
+        .section h2 {
+          font-size: 18px;
+        }
+        .count {
+          font-size: 12px;
+        }
+        .grid {
+          gap: 12px;
+        }
+        .card {
+          flex-direction: row;
+          align-items: stretch;
+        }
+        .card .art {
+          flex: 0 0 28%;
+          width: 28%;
+          align-self: center;
+          height: 122px;
+          border-radius: 10px;
+        }
+        .info {
+          padding: 12px;
+          width: 72%;
+        }
+        .title {
+          font-size: 18px;
+        }
+        .choose,
+        .duration,
+        .reason {
+          font-size: 13px;
+        }
+        .reason {
+          min-height: 0;
+          margin: 5px 0 8px;
+        }
+        .actions button {
+          width: 100%;
+        }
+        .art {
+          aspect-ratio: 360/300;
+          object-fit: cover;
+        }
+        .result {
+          padding: 28px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 40 42" aria-hidden="true">
+            <path
+              fill="#faf9f6"
+              d="M5 18A7 7 0 0 1 9 6a7 7 0 0 1 13-2 7 7 0 0 1 10 5 6 6 0 0 1 3 11Z"
+            />
+            <path fill="#FF2D3F" d="M2 15h36l-5 25H7Z" />
+            <path fill="#faf9f6" d="M9 15h6l2 25h-5Zm16 0h6l-3 25h-5Z" /></svg
+          >Popcorn Society
+        </div>
+        <span>Meine Watchlist</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="home">
+        <div class="row">
+          <div>
+            <div class="eyebrow">WatchlistTonight · Testdaten</div>
+            <h1>Was passt heute<i>?</i></h1>
+            <p>Deine Watchlist, abgestimmt auf deine Zeit.</p>
+          </div>
+          <div class="time">
+            <span id="timeLabel">Wie viele Minuten hast du?</span>
+            <div class="limits" role="group" aria-labelledby="timeLabel">
+              <button data-limit="60" aria-pressed="false">60</button
+              ><button data-limit="90" aria-pressed="true">90</button
+              ><button data-limit="105" aria-pressed="false">105</button
+              ><button data-limit="120" aria-pressed="false">120</button>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <h2 id="heading">Für heute Abend</h2>
+          <span class="count" id="count" aria-live="polite"></span>
+        </div>
+        <div class="grid" id="cards"></div>
+        <div class="empty" id="empty" hidden>
+          <h2>Heute ist die Zeit knapp.</h2>
+          <p>
+            Kein Film deiner Watchlist passt in 60 Minuten. Entdecke einen
+            neuen, kürzeren Titel.
+          </p>
+        </div>
+        <div class="actions">
+          <button class="outline" data-more hidden>
+            Andere passende Filme zeigen</button
+          ><button class="outline" data-discover>
+            <span class="spark" aria-hidden="true">✦</span>Neues entdecken
+          </button>
+        </div>
+        <div class="compare">
+          <div>
+            <strong>Heute · Meine Watchlist</strong>
+            <p>
+              Du gehst die gespeicherten Filme einzeln durch und prüfst jeweils
+              die Laufzeit.
+            </p>
+          </div>
+          <div>
+            <strong>Alternative · WatchlistTonight</strong>
+            <p>
+              Du setzt ein Zeitlimit und wählst aus passenden Filmen. Neue Titel
+              entdeckst du separat.
+            </p>
+          </div>
+        </div>
+      </div>
+      <section class="result" id="result" hidden>
+        <div class="eyebrow" id="status"></div>
+        <div id="picture"></div>
+        <h2 tabindex="-1" id="selection"></h2>
+        <p id="detail"></p>
+        <button class="primary" data-reset>Zurück</button>
+      </section>
+      <footer>
+        Simulierte Watchlist <span class="dot">•</span> Testdaten
+        <span class="dot">•</span> Konzept ohne Nutzerforschung
+      </footer>
+    </main>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        films = [
+          ["After Sun", 89],
+          ["Nordlicht", 90],
+          ["Komet", 78],
+          ["Fernweh", 85],
+          ["Solaris", 91],
+          ["Echo", 105],
+          ["Orbit", null],
+        ],
+        colors = [
+          ["#351b3c", "#ef674f", "#ffd48a"],
+          ["#07182d", "#14596b", "#82ffd2"],
+          ["#171237", "#522e78", "#ff855c"],
+          ["#04333e", "#008a88", "#f8d18b"],
+          ["#290e20", "#ae302c", "#ffdd89"],
+          ["#131733", "#333a8c", "#a5bcff"],
+          [],
+          ["#231036", "#91303d", "#ffc180"],
+        ];
+      let limit = 90,
+        more = false,
+        last;
+      function node(tag, cls, txt) {
+        let e = document.createElement(tag);
+        e.className = cls;
+        if (txt != null) e.textContent = txt;
+        return e;
+      }
+      function poster(i) {
+        const ns = "http://www.w3.org/2000/svg",
+          make = (tag, attrs, parent) => {
+            let el = document.createElementNS(ns, tag);
+            for (let k in attrs) el.setAttribute(k, attrs[k]);
+            if (parent) parent.append(el);
+            return el;
+          },
+          s = make("svg", {
+            viewBox: "0 0 360 320",
+            class: "art",
+            "aria-hidden": "true",
+            preserveAspectRatio: "xMidYMid slice",
+          }),
+          [dark, mid, light] = colors[i],
+          defs = make("defs", {}, s),
+          id = "g" + i;
+        function gradient(n, a, b, x = 0) {
+          let g = make(
+            "linearGradient",
+            { id: id + n, x1: 0, y1: 0, x2: x, y2: 1 },
+            defs,
+          );
+          make("stop", { offset: 0, "stop-color": a }, g);
+          make("stop", { offset: 1, "stop-color": b }, g);
+          return "url(#" + id + n + ")";
+        }
+        let bg = gradient("b", dark, mid),
+          glow = gradient("l", light, mid, 1);
+        const path = (d, fill, extra = {}) =>
+            make("path", { d, fill, ...extra }, s),
+          circle = (cx, cy, r, fill, extra = {}) =>
+            make("circle", { cx, cy, r, fill, ...extra }, s);
+        make("rect", { width: 360, height: 320, fill: bg }, s);
+        for (let j = 1; j < 85; j++)
+          circle(
+            (j * 137.7) % 360,
+            (j * j * 13.31) % 260,
+            j % 9 === 0 ? 1.3 : 0.55,
+            "#fff",
+            { opacity: 0.22 + (j % 6) * 0.1 },
+          );
+        if (i === 0) {
+          circle(180, 146, 116, "none", { stroke: light, opacity: 0.4 });
+          circle(180, 146, 99, gradient("sun", "#fff1be", "#ff884b"));
+          for (let j = 0; j < 9; j++)
+            path(`M0 ${145 + j * 9}h360v${1 + j * 0.6}H0Z`, mid, {
+              opacity: 0.75,
+            });
+          path("M0 205Q65 180 126 208T260 201T360 195V320H0Z", "#7a2943");
+          for (let j = 0; j < 8; j++)
+            path(
+              `M-20 ${210 + j * 15}Q65 ${175 + j * 19} 155 ${214 + j * 14}T380 ${195 + j * 18}V340H-20Z`,
+              j % 2 ? "#26172f" : "#4b203b",
+              { stroke: "#ff916f", "stroke-width": 1.4 },
+            );
+          path("M132 89q11 -4 21 5 7 -12 21 -13 -12 5 -20 19Z", dark);
+        } else if (i === 1) {
+          for (let j = 0; j < 58; j++)
+            path(
+              `M-15 ${14 + j * 1.9}C70 ${230 + j} 154 ${-58 + j * 1.5} 220 ${43 + j * 1.8}S315 ${125 + j * 0.4} 390 ${-45 + j * 2.6}`,
+              "none",
+              {
+                stroke: j % 4 === 0 ? "#bdffe4" : light,
+                "stroke-width": 2,
+                opacity: 0.06 + 0.5 * Math.sin((j / 58) * Math.PI),
+              },
+            );
+          circle(265, 146, 25, "#efffdc");
+          path(
+            "M0 238 72 166 103 194 153 124 236 222 292 177 360 225V320H0Z",
+            "#1b465c",
+          );
+          path(
+            "M72 166 103 194 153 124 144 171 125 179 108 216ZM153 124 236 222 174 171 165 177Z",
+            "#83c6bd",
+          );
+          path(
+            "M0 215 60 248 121 228 160 249 229 210 290 239 360 197V320H0Z",
+            "#081c30",
+          );
+          for (let j = 0; j < 10; j++)
+            path(`M${75 + j * 9} ${255 + j * 7}h${210 - j * 15}`, "none", {
+              stroke: light,
+              opacity: 0.5 - j * 0.04,
+            });
+        } else if (i === 2 || i === 7) {
+          for (let j = 0; j < 7; j++)
+            circle(64, 300, 74 + j * 29, "none", {
+              stroke: "#b29ad7",
+              opacity: 0.24,
+            });
+          path("M388 -25 129 224 97 185Z", glow);
+          path("M375 -20 125 214 115 196Z", "#ffcc86");
+          path("M322 -12 103 176 89 161Z", "#ff5b61");
+          path("M380 33 180 209 168 200Z", "#f64e76");
+          circle(116, 201, 42, "#fa596b");
+          circle(116, 201, 31, "#ffb060");
+          circle(116, 201, 23, "#fff1c2");
+          circle(271, 260, 83, gradient("planet", "#b65978", "#231737"));
+          path("M158 308Q311 261 382 173", "none", {
+            stroke: "#ffbd98",
+            "stroke-width": 2,
+          });
+          for (let [x, y] of [
+            [64, 75],
+            [245, 165],
+            [188, 39],
+          ])
+            path(`M${x} ${y - 13}l2 11 9 2-9 2-2 11-2-11-9-2 9-2Z`, "#ffedcd");
+        } else if (i === 3) {
+          circle(250, 92, 58, light);
+          for (let j = 0; j < 6; j++)
+            path(
+              `M0 ${85 + j * 36} 90 ${150 + j * 28} 185 ${110 + j * 36} 265 ${183 + j * 24} 360 ${110 + j * 35}V320H0Z`,
+              j % 2 ? dark : mid,
+              { stroke: light, opacity: 0.5 + j * 0.09 },
+            );
+          path("M136 320 205 195 178 266 240 320Z", light);
+        } else {
+          circle(180, 160, 108, glow);
+          for (let j = 0; j < 12; j++)
+            make(
+              "ellipse",
+              {
+                cx: 180,
+                cy: 160,
+                rx: 165 - j * 9,
+                ry: 52 + j * 4,
+                transform: `rotate(${i === 4 ? -28 : j * 13} 180 160)`,
+                fill: "none",
+                stroke: light,
+                opacity: 0.75,
+              },
+              s,
+            );
+          circle(180, 160, 46, dark);
+        }
+        return s;
+      }
+      function reason(i, m) {
+        let d = limit - m;
+        if (!d) return "Passt auf die Minute genau in deinen Abend.";
+        if (i === 2)
+          return "Der kürzeste Film der Auswahl – " + d + " Min. bleiben frei.";
+        if (d === 1)
+          return "Nutzt deine Zeit fast vollständig aus. Eine Minute bleibt.";
+        return d + " Minuten Zeit nach dem Abspann.";
+      }
+      function show(i, discover = false) {
+        last = document.activeElement;
+        $("#home").hidden = true;
+        $("#result").hidden = false;
+        let [title, m] = discover ? ["Meteor", 58] : films[i];
+        $("#picture").replaceChildren(poster(i));
+        $("#status").textContent = discover
+          ? "Neues entdecken · Testdaten"
+          : "Auswahl bestätigt";
+        $("#selection").textContent = discover
+          ? title + " · " + m + " Min."
+          : "Du hast „" + title + "“ gewählt.";
+        $("#detail").textContent = discover
+          ? "Ein neuer Beispiel-Titel außerhalb deiner Watchlist."
+          : m + " Min. · Passt in dein Zeitlimit von " + limit + " Minuten.";
+        $("#selection").focus();
+      }
+      function render() {
+        let ids = films
+            .map((f, i) => i)
+            .filter((i) => films[i][1] !== null && films[i][1] <= limit),
+          shown = more ? ids.slice(3) : ids.slice(0, 3);
+        document
+          .querySelectorAll("[data-limit]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", String(+b.dataset.limit === limit)),
+          );
+        $("#count").textContent = ids.length + " passende Filme";
+        $("#heading").textContent = more
+          ? "Weitere passende Filme"
+          : "Für heute Abend";
+        $("#empty").hidden = !!ids.length;
+        $("#cards").replaceChildren();
+        for (let i of shown) {
+          let [title, m] = films[i],
+            b = node("button", "card"),
+            info = node("span", "info"),
+            meta = node("span", "meta"),
+            choose = node("span", "choose", "Film auswählen");
+          b.dataset.pick = title;
+          meta.append(
+            node("span", "title", title),
+            node("span", "duration", m + " Min."),
+          );
+          choose.append(node("span", "arrow", "→"));
+          info.append(meta, node("span", "reason", reason(i, m)), choose);
+          b.append(poster(i), info);
+          b.onclick = () => show(i);
+          $("#cards").append(b);
+        }
+        let btn = $("[data-more]");
+        btn.hidden = ids.length <= 3;
+        btn.textContent = more
+          ? "Erste Empfehlungen zeigen"
+          : "Andere passende Filme zeigen";
+      }
+      document.querySelectorAll("[data-limit]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            limit = +b.dataset.limit;
+            more = false;
+            render();
+          }),
+      );
+      $("[data-more]").onclick = () => {
+        more = !more;
+        render();
+        $("[data-pick]").focus();
+      };
+      $("[data-discover]").onclick = () => show(7, true);
+      $("[data-reset]").onclick = () => {
+        $("#result").hidden = true;
+        $("#picture").replaceChildren();
+        $("#home").hidden = false;
+        last.focus();
+      };
+      render();
+    </script>
+  </body>
+</html>
