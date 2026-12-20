@@ -257,8 +257,23 @@ Run only one coordinator per repository. Locks and reservations are local.
 ## Tool selection
 
 Prefer scoped CLI output from git, rg, jq, gh, Gradle, Yarn, uv, Docker and kubectl.
-Use playwright-cli with a unique session per worktree and `open --browser=chrome`
-for interactive inspection. Prefer a targeted snapshot or one failure trace over full logs.
+For interactive inspection use an approved connected browser or the optional
+[Playwright CLI](https://github.com/microsoft/playwright-cli). Keep the upstream skill in
+user scope if desired. A local CLI example for a unique session follows. Replace the
+session name per worktree and supply the actual preview URL from `make dev-status`.
+
+```sh
+playwright-cli -s=ps-ticket-123 open --browser=chrome
+playwright-cli -s=ps-ticket-123 goto "$PREVIEW_URL"
+playwright-cli -s=ps-ticket-123 snapshot
+playwright-cli -s=ps-ticket-123 close
+```
+
+Exercise the acceptance criteria on the correct build before closing. Keep authentication
+state and sensitive artifacts out of Git. Store repeatable journeys under `frontend/e2e/`
+and use the Yarn commands in [verification](verification.md). On a browser ticket,
+`make record-acceptance` still records an actual walkthrough for the current commit.
+Prefer a targeted snapshot or one failure trace over full logs.
 Use Context7 for library documentation per AGENTS.md. Use the GitHub connector for
 review context when CLI access is unavailable. Keep account tokens and machine-specific
 MCP configuration outside the repository.

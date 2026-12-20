@@ -1,44 +1,29 @@
 ---
 name: improve-codebase-architecture
-description: Identify evidence-backed refactoring opportunities in Popcorn Society and design focused improvements. Use when the user asks to improve architecture, reduce coupling, or make code easier to understand and test; use architecture-guardian for drift audits.
+description: Identify evidence-backed refactoring opportunities in Popcorn Society and design focused improvements. Use when the user asks to improve architecture, reduce coupling, or make code easier to understand and test. Use architecture-guardian for drift audits.
 ---
 
-# Improve Codebase Architecture
+# Improve Popcorn Society architecture
 
-Use the domain terminology in the repository-root `AGENTS.md` and the relevant decisions in
-`docs/adr/`. Read `agent/AGENTS.md` before work involving the Python deployable and `docs/design.md`
-for frontend design concerns. There is no required `CONTEXT.md` or companion skill.
+Start with the user's scope, repository-root AGENTS.md and the applicable decisions in
+docs/adr/. Read agent/AGENTS.md for the Python deployable and docs/design.md for UI changes.
+For discovery, return findings only. Work directly unless the user requests delegation.
 
-## Find a Concrete Opportunity
+Follow one real behavior from the caller to its tests and identify the smallest boundary
+that can hide complexity. Cite paths and symbols. Compare one local change with keeping
+the current design. Check compatibility, error mapping, data ownership, side effects
+and how much a caller must know. Avoid introducing a layer solely to forward calls.
 
-Inspect the relevant callers, implementations, contracts, and tests using the tools available in
-the current environment. Work directly by default. Delegate independent exploration only when
-the user explicitly requests parallel work or delegation.
+- For Spring modules, check named API dependencies and internal package visibility.
+  Preserve the Spring Modulith architecture tests and ProblemDetail contract.
+- For Movie Concierge, verify the Java-owned behavior through the MCP boundary.
+  Keep the Python policy independent of HTTP, persistence and the provider.
+- For React, keep feature state local and protect the shared API wrapper and generated
+  client boundary. Check the OpenAPI contract with all consumers before changing it.
+- For persistence and search changes, trace the authoritative record, index projection
+  and failure recovery. Preserve Flyway history and existing regression coverage.
 
-Look for changes where understanding or fixing one behavior currently requires navigating many
-files, tightly coupled modules leak internal details, or tests require knowledge of implementation
-details. Check whether an abstraction hides useful complexity or merely forwards calls.
-
-Use [LANGUAGE.md](LANGUAGE.md) when the module, interface, seam, adapter, depth, and locality concepts
-help explain the tradeoff. Preserve established project names and ownership boundaries.
-
-## Propose or Implement Within the User's Scope
-
-For an exploratory request, present the strongest candidates with affected files, observed
-friction, a focused change, expected benefit, risks, and verification. Recommend a starting point
-and ask for a choice only if it is needed to determine scope.
-
-When the user has already selected or authorized a refactor, proceed with that scope. Follow
-existing ADRs; explain a real conflict before proposing to revise a recorded decision. Keep
-generated-code, persistence, module, and cross-deployable contracts intact.
-
-For a selected candidate:
-
-- Read [DEEPENING.md](DEEPENING.md) when dependency strategy and test placement need analysis.
-- Read [INTERFACE-DESIGN.md](INTERFACE-DESIGN.md) when comparing interface alternatives is useful.
-- Keep refactors reviewable and verify observable behavior through the affected contracts.
-- Update an existing ADR or project document only when the task includes a durable architecture
-  decision. Use the repository's established format rather than creating a parallel glossary.
-
-Report evidence and material tradeoffs. Do not propose broad rewrites or new abstractions solely
-to satisfy a generic design pattern.
+For a requested refactor, characterize existing behavior first. Test through the public
+contract and verify concrete adapters separately. Follow docs/agents/verification.md.
+Report the affected contracts, the risks, checks actually run and any open decision.
+Update an ADR only when the task includes a durable architecture decision.

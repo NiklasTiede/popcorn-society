@@ -17,8 +17,11 @@ Related docs:
 
 ## Codex Setup
 
-Shared skills live in `.agents/skills/` and are checked in with their references. Codex discovers
-them when working in this repository. The project frontend skill is named `popcorn-frontend-design`
+Project-specific skills live in `.agents/skills/`. Codex discovers them in this repository.
+General browser commands and cross-project engineering guidance belong in user scope.
+All project checks and acceptance instructions work without a personal skill pack.
+For Chrome use the [workspace guide](workspaces.md#tool-selection).
+The project frontend skill is named `popcorn-frontend-design`
 to distinguish it from generic user-installed design skills.
 
 The trusted project configuration in `.codex/config.toml` disables the generic `frontend-design`
