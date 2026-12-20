@@ -37,18 +37,33 @@ describe("CI workflow configuration", () => {
     expect(build).toBeGreaterThan(testFrontend);
   });
 
-  test("RustFS readiness accepts the authenticated health endpoint response", () => {
+  test("E2E starts the isolated stack and seeds it before the browser suite", () => {
     const workflow = e2eWorkflow();
+    const start = workflow.indexOf("make isolated-up");
+    const backend = workflow.indexOf("make isolated-backend");
+    const ready = workflow.indexOf("/actuator/health/readiness");
+    const seed = workflow.indexOf("make isolated-seed");
+    const suite = workflow.indexOf("make isolated-e2e");
+    expect(start).toBeGreaterThan(-1);
+    expect(backend).toBeGreaterThan(start);
+    expect(ready).toBeGreaterThan(backend);
+    expect(seed).toBeGreaterThan(ready);
+    expect(suite).toBeGreaterThan(seed);
+    expect(workflow.indexOf("make isolated-stop")).toBeGreaterThan(suite);
+  });
 
-    const waitForRustFsStep = workflow.match(
-      /- name: Wait for RustFS[\s\S]*?(?=\n {6}- name: )/,
-    )?.[0];
-
-    expect(waitForRustFsStep).toBeDefined();
-    expect(waitForRustFsStep).toContain('status_code="$(curl');
-    expect(waitForRustFsStep).toContain('[ "$status_code" = "200" ]');
-    expect(waitForRustFsStep).toContain('[ "$status_code" = "403" ]');
-    expect(waitForRustFsStep).not.toContain("curl -fsS");
+  test("manual and scheduled runs share the suite and retain only its summary", () => {
+    const workflow = e2eWorkflow();
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toMatch(/schedule:\s+- cron:/);
+    expect(workflow).toContain("inputs.project || 'all'");
+    const uploads = workflow.split(/uses: actions\/upload-artifact@/).slice(1);
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toContain("path: ${{ runner.temp }}/e2e-summary.md");
+    expect(uploads[0]).toContain("retention-days: 7");
+    expect(continuousIntegrationWorkflow()).toContain(
+      "yarn playwright test e2e/movie-search.spec.ts",
+    );
   });
 
   test("Playwright install is cached and has enough job time", () => {

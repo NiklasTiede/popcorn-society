@@ -263,20 +263,30 @@ test("replaces genre filters and fetches fresh results", async ({ page }, testIn
   expect(search.requestedGenres).toContain("DRAMA");
 });
 
-test("uses the compact mobile filter drawer", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "mobile-chromium",
-    "The mobile drawer is only visible in the mobile project.",
-  );
+test("chooses a genre with the desktop keyboard menu or mobile drawer", async ({
+  page,
+}, testInfo) => {
   await stubGenreSearch(page);
   await stubMoviePosters(page);
 
   await page.goto("/movie-search?query=the");
-  await page.getByRole("button", { name: "Filters" }).click();
-
-  await expect(page.getByText("Filter movies")).toBeVisible();
-  await page.getByRole("button", { name: "Horror", exact: true }).click();
-  await page.getByRole("button", { name: "Show results" }).click();
+  if (testInfo.project.name === "mobile-chromium") {
+    await page.getByRole("button", { name: "Filters" }).click();
+    await expect(page.getByText("Filter movies")).toBeVisible();
+    await page.getByRole("button", { name: "Horror", exact: true }).click();
+    await page.getByRole("button", { name: "Show results" }).click();
+  } else {
+    const genres = page.getByRole("button", { name: "All genres" });
+    await genres.press("Enter");
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(genres).toBeFocused();
+    await expect(page).not.toHaveURL(/genre=/);
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: "Horror" }).press("Enter");
+  }
 
   await expect(page).toHaveURL(/genre=HORROR/);
   await expect(

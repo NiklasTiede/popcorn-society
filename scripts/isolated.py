@@ -166,6 +166,32 @@ def sql(ports, statement):
     )
 
 
+def e2e(ports):
+    project = os.getenv("PLAYWRIGHT_PROJECT") or "all"
+    if project not in ("all", "desktop-chromium", "mobile-chromium"):
+        raise SystemExit("Unknown PLAYWRIGHT_PROJECT")
+    ensure_backend(ports)
+    os.environ.update(
+        ADE_PREVIEW="0",
+        ADE_STRICT_BROWSER="1",
+        ADE_ISOLATED_E2E="1",
+        ADE_STORAGE_PORT=config(ports)["WS_MEDIA"],
+    )
+    reporters = "list,json" if os.getenv("PLAYWRIGHT_JSON_OUTPUT_FILE") else "list"
+    run("yarn", "typecheck:e2e", cwd="frontend")
+    run(
+        "yarn",
+        "playwright",
+        "test",
+        "--workers=1",
+        "--retries=0",
+        f"--reporter={reporters}",
+        f"--output={STATE / 'isolated-e2e'}",
+        *([] if project == "all" else [f"--project={project}"]),
+        cwd="frontend",
+    )
+
+
 def main(action):
     ports = allocate()
     env = config(ports)
@@ -183,8 +209,10 @@ def main(action):
     elif action == "config":
         print(env)
     else:
-        ensure_running(ports)
         os.environ.update({f"ADE_{k.upper()}_PORT": str(v) for k, v in ports.items()})
+        if action == "e2e":
+            return e2e(ports)
+        ensure_running(ports)
         ui = f"http://localhost:{ports['frontend']}"
         browser = f"http://localhost:{ports['browser']}"
         api = f"http://localhost:{ports['backend']}"
@@ -226,7 +254,7 @@ def main(action):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=["up", "stop", "seed", "backend", "web", "config"]
+        "action", choices=["up", "stop", "seed", "backend", "web", "config", "e2e"]
     )
     try:
         main(parser.parse_args().action)

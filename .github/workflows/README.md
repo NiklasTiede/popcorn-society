@@ -34,10 +34,24 @@ starts separate jobs for:
 - Home-cluster manifest contracts, pinned observability Helm rendering, Alloy validation, and
   Kubernetes schema validation.
 
-The manual Playwright workflow starts PostgreSQL, OpenSearch, RustFS, the backend, and the frontend.
-Concierge browser behavior uses deterministic intercepted SSE responses there; the agent itself is
-covered by its Python contract tests and container smoke test. Live model evals remain explicitly
-opt-in and never receive credentials in ordinary CI.
+## Playwright regression suite
+
+[E2E - Isolated Chromium](e2e.yaml) runs on Tuesdays at 04:17 UTC on the default branch.
+Use **Actions → E2E - Isolated Chromium → Run workflow** to select a branch and run both
+projects or just `desktop-chromium` or `mobile-chromium`. Pull requests keep the fast fixture
+search check. The weekly job has a 45-minute limit and a separate 18-minute browser timeout.
+
+The workflow uses the [same isolated services and commands as local development](../../docs/agents/workspaces.md#full-playwright-regression).
+The seeded catalog journey exercises Vite, Spring, OpenSearch and persisted movie details.
+The remaining browser scenarios use controlled responses for features such as authentication,
+media and Concierge conversations. Voice tests use synthetic audio. Live model providers and
+production data are outside this suite. The Python agent has separate contract and smoke tests.
+
+The repository owner (NiklasTiede) triages failed runs. Check the first failing stage, reproduce
+the affected project locally and verify the fix with both projects on the same revision.
+Missing projects, skips, retries that hide failures and unexpected browser errors fail the check.
+The seven-day `e2e-summary` artifact contains stage outcomes and numeric test counts.
+Keep traces, screenshots, API payloads, full Playwright reports and service logs local.
 
 ## Container vulnerability scans
 

@@ -152,9 +152,9 @@ test("microphone denial provides help without opening a conversation", async ({
   });
   await page.goto("/movie-search");
   await page.getByTestId("voice-lens-toggle").click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Microphone access was denied",
-  );
+  const help = page.getByRole("alert");
+  await expect(help).toContainText("Voice audio access was blocked");
+  await expect(help).toContainText("Allow microphone access");
   await expect(page.getByTestId("voice-lens-toggle")).toHaveAttribute(
     "data-state",
     "closed",

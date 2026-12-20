@@ -10,6 +10,11 @@ export const test = base.extend({
     const consoleErrors: string[] = [];
     const location = (url: string) => new URL(url).pathname;
 
+    // CI has no live voice provider. Voice journeys register their own model list.
+    await page.route("**/concierge-api/v1/voice/models", (route) =>
+      route.fulfill({ json: { models: [] } }),
+    );
+
     page.on("pageerror", (error) =>
       errors.push(error.name + ": " + error.message),
     );

@@ -1,6 +1,9 @@
-name: E2E - Manual
+name: E2E - Isolated Chromium
+run-name: Playwright · ${{ inputs.project || 'all' }} · ${{ github.ref_name }}
 
 on:
+  schedule:
+    - cron: '17 4 * * 2' # Tuesday at 04:17 UTC
   workflow_dispatch:
     inputs:
       project:
@@ -16,166 +19,144 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: isolated-e2e-${{ github.ref }}-${{ inputs.project || 'all' }}
+  cancel-in-progress: false
+
 jobs:
   frontend-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
-    services:
-      postgresql:
-        image: postgres:18
-        env:
-          POSTGRES_DB: movie_db
-          POSTGRES_USER: myroot
-          POSTGRES_PASSWORD: secret
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -h 127.0.0.1 -U myroot -d movie_db"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
-      opensearch:
-        image: opensearchproject/opensearch:3.6.0
-        env:
-          plugins.security.disabled: "true"
-          discovery.type: single-node
-          DISABLE_INSTALL_DEMO_CONFIG: "true"
-          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
-        ports:
-          - 9200:9200
-        options: >-
-          --health-cmd="curl -fsS http://127.0.0.1:9200/_cluster/health || exit 1"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=18
-
+    env:
+      PLAYWRIGHT_PROJECT: ${{ inputs.project || 'all' }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Set up JDK
-        uses: actions/setup-java@v6
+      - uses: actions/setup-java@v6
         with:
           java-version-file: .java-version
           distribution: corretto
           cache: gradle
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: yarn
           cache-dependency-path: frontend/yarn.lock
 
-      - name: Install frontend dependencies
+      - name: Install frontend and generate the API client
         working-directory: frontend
-        run: yarn install --frozen-lockfile
+        timeout-minutes: 10
+        run: |
+          yarn install --frozen-lockfile
+          yarn run build:moviesGen
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
 
       - name: Install Playwright browser
         working-directory: frontend
+        timeout-minutes: 5
         run: yarn playwright install chromium
 
-      - name: Start RustFS
-        run: |
-          docker run -d \
-            --name popcorn-society-rustfs \
-            -p 9000:9000 \
-            -p 9001:9001 \
-            -e RUSTFS_ACCESS_KEY=ROOTNAME \
-            -e RUSTFS_SECRET_KEY=CHANGEME123 \
-            -e RUSTFS_CONSOLE_ENABLE=true \
-            rustfs/rustfs:1.0.0-beta.2 \
-            /data
+      - name: Start PostgreSQL, OpenSearch and RustFS
+        id: services
+        timeout-minutes: 6
+        run: make isolated-up
 
-      - name: Wait for RustFS
+      - name: Start the isolated backend and wait for migrations
+        id: backend
+        timeout-minutes: 10
         run: |
-          for attempt in {1..60}; do
-            status_code="$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:9000/rustfs/health/ready || true)"
-            if [ "$status_code" = "200" ] || [ "$status_code" = "403" ]; then
+          setsid make isolated-backend > "$RUNNER_TEMP/backend.log" 2>&1 &
+          pid=$!
+          echo "pid=$pid" >> "$GITHUB_OUTPUT"
+          port=$(jq -er '.management' .dev/runtime.json)
+          for attempt in {1..150}; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "::error::Backend exited before readiness. Reproduce with make isolated-backend."
+              exit 1
+            fi
+            if curl -fs --max-time 3 "http://127.0.0.1:$port/actuator/health/readiness" >/dev/null; then
               exit 0
             fi
-            echo "Waiting for RustFS (${attempt}/60, status: ${status_code})"
-            sleep 2
-          done
-          docker logs popcorn-society-rustfs
-          exit 1
-
-      - name: Start backend
-        run: |
-          nohup ./gradlew bootRun --no-daemon > backend.log 2>&1 &
-          echo $! > backend.pid
-        env:
-          SPRING_PROFILES_ACTIVE: dev
-          SPRING_DOCKER_COMPOSE_ENABLED: "false"
-
-      - name: Wait for backend
-        run: |
-          for attempt in {1..90}; do
-            if curl -fsS http://127.0.0.1:8080/v3/api-docs >/dev/null; then
-              exit 0
+            if (( attempt % 10 == 0 )); then
+              echo "Waiting for backend readiness ($attempt/150)"
             fi
-            echo "Waiting for backend (${attempt}/90)"
-            sleep 2
+            sleep 3
           done
-          cat backend.log
+          echo "::error::Isolated backend did not become ready."
           exit 1
 
-      - name: Generate frontend API client
-        working-directory: frontend
+      - name: Check the client contract and seed the isolated index
+        id: seed
+        timeout-minutes: 5
         run: |
-          yarn run build:moviesGen
-          make -C .. verify-openapi-drift
+          make check-api
+          make isolated-seed
 
-      - name: Run Playwright e2e tests
-        working-directory: frontend
+      - name: Run Playwright against the isolated stack
+        id: suite
+        timeout-minutes: 18
         env:
-          PLAYWRIGHT_PROJECT: ${{ inputs.project }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/private-playwright.json
+        run: make isolated-e2e
+
+      - name: Stop the isolated stack
+        if: always() && steps.services.outcome != 'skipped'
+        timeout-minutes: 2
+        env:
+          BACKEND_PID: ${{ steps.backend.outputs.pid }}
         run: |
-          if [ "$PLAYWRIGHT_PROJECT" = "all" ]; then
-            yarn e2e
-          else
-            yarn playwright test --project="$PLAYWRIGHT_PROJECT"
+          if [[ "$BACKEND_PID" =~ ^[1-9][0-9]*$ ]]; then
+            kill -TERM -- "-$BACKEND_PID" 2>/dev/null || true
           fi
+          make isolated-stop
 
-      - name: Collect service logs
-        if: failure()
-        run: |
-          mkdir -p e2e-logs
-          cp backend.log e2e-logs/backend.log || true
-          docker logs popcorn-society-rustfs > e2e-logs/rustfs.log 2>&1 || true
-          docker logs "${{ job.services.postgresql.id }}" > e2e-logs/postgresql.log 2>&1 || true
-          docker logs "${{ job.services.opensearch.id }}" > e2e-logs/opensearch.log 2>&1 || true
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: frontend/playwright-report
-          if-no-files-found: ignore
-
-      - name: Upload e2e logs
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-logs
-          path: e2e-logs
-          if-no-files-found: ignore
-
-      - name: Stop background services
+      - name: Summarize stage outcomes and test counts
         if: always()
+        env:
+          SERVICES: ${{ steps.services.outcome }}
+          BACKEND: ${{ steps.backend.outcome }}
+          SEED: ${{ steps.seed.outcome }}
+          SUITE: ${{ steps.suite.outcome }}
         run: |
-          if [ -f backend.pid ]; then
-            kill "$(cat backend.pid)" || true
+          # Only fixed labels, step outcomes and numeric counters may leave the runner.
+          report="$RUNNER_TEMP/private-playwright.json"
+          {
+            echo '## Isolated Chromium'
+            echo "Services $SERVICES · Backend $BACKEND · Client and seed $SEED · Tests $SUITE"
+            echo
+            echo 'The repository owner triages failures. See .github/workflows/README.md for reproduction.'
+            if [[ -s "$report" ]]; then
+              jq -er '.stats | [.expected, .unexpected, .flaky, .skipped]
+                | select(all(.[]; type == "number"))
+                | "Passed \(.[0]) · Failed \(.[1]) · Flaky \(.[2]) · Skipped \(.[3])"' "$report"
+            fi
+          } > "$RUNNER_TEMP/e2e-summary.md"
+          cat "$RUNNER_TEMP/e2e-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SUITE" == success ]]; then
+            jq -e --arg project "$PLAYWRIGHT_PROJECT" '
+              .stats.skipped == 0 and .stats.flaky == 0 and .stats.unexpected == 0 and
+              ([.suites[] | .. | objects | .tests? // empty | .[]
+                | select(.status == "expected") | .projectName] | unique) ==
+              (if $project == "all" then ["desktop-chromium", "mobile-chromium"] else [$project] end)
+            ' "$report" >/dev/null || {
+              echo "::error::Expected every requested browser project to pass without skips or retries."
+              exit 1
+            }
           fi
-          docker rm -f popcorn-society-rustfs || true
+
+      - name: Retain only the sanitized summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-summary
+          path: ${{ runner.temp }}/e2e-summary.md
+          retention-days: 7
+          if-no-files-found: error

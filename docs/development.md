@@ -483,18 +483,19 @@ yarn install --frozen-lockfile
 yarn run lint
 yarn test
 yarn build
-yarn e2e
 ```
 
 The Vite dev server is configured for port `3000` with `strictPort: true`. If port `3000` is busy,
 stop the existing process or adjust the command intentionally.
 
-Playwright tests live in `frontend/e2e` and can run by project:
+The full Playwright suite includes a real seeded search and movie-detail journey. Follow the
+[isolated test setup](agents/workspaces.md#full-playwright-regression) to start the services
+and seed a fresh worktree. Run both projects or select one from the repository root.
 
 ```bash
-cd frontend
-yarn playwright test --project=desktop-chromium
-yarn playwright test --project=mobile-chromium
+make isolated-e2e
+make isolated-e2e PLAYWRIGHT_PROJECT=desktop-chromium
+make isolated-e2e PLAYWRIGHT_PROJECT=mobile-chromium
 ```
 
 ## Movie Concierge Agent Checks
@@ -844,7 +845,7 @@ Movie Concierge environment or dependency setup fails:
 | Frontend lint | `cd frontend && yarn run lint` |
 | Frontend tests | `cd frontend && yarn test` |
 | Frontend build | `cd frontend && yarn build` |
-| Frontend e2e | `cd frontend && yarn e2e` |
+| Frontend e2e | [Prepare the isolated stack](agents/workspaces.md#full-playwright-regression), then `make isolated-e2e` |
 | Agent locked install | `make agent-sync` |
 | Agent format/lint/type/architecture/tests | `make verify-agent` |
 | Agent targeted test | `cd agent && uv run pytest tests/path/test_file.py` |

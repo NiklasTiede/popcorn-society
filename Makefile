@@ -383,7 +383,7 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 
 ##@ Agent workspaces
 
-ISOLATED_TASKS := isolated-up isolated-stop isolated-seed isolated-backend isolated-web isolated-config
+ISOLATED_TASKS := isolated-up isolated-stop isolated-seed isolated-backend isolated-web isolated-config isolated-e2e
 .PHONY: $(ISOLATED_TASKS) verify-ticket record-acceptance test-orchestrator
 $(ISOLATED_TASKS): ## run worktree-local services
 	python3 scripts/isolated.py $(@:isolated-%=%)
