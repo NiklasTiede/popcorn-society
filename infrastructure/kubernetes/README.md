@@ -179,8 +179,8 @@ configuration against the deployed GitOps revision before approving a DNS target
 
 For [incident #164](../../docs/operations.md#search-and-poster-incident-164), the DNS
 owner confirms the intended public endpoint for each application host with the platform
-owner. Verify TCP 80/443 forwarding to the intended Traefik node (documented LAN target
-`192.168.178.44`). Check host rules, path priority, middleware and ready service endpoints.
+owner. Verify TCP 80/443 forwarding to the intended Traefik node. Check host rules,
+path priority, middleware and ready service endpoints.
 Verify API, OAuth, login and WebAuthn reach Java ahead of page fallback or redirects.
 Preserve Concierge routes. Media must reach public objects with bucket and key intact.
 Keep admin endpoints out of this change.

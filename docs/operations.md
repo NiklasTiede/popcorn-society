@@ -33,33 +33,31 @@ make cluster-copy-grafana-viewer-password
 
 ## Search and poster incident (#164)
 
-**Restore existing clients first.** On 2026-12-20 one resolver returned different addresses
-for the apex and the legacy backend/media pair. A legacy GET timed out. Neither observation
-establishes stale DDNS or identifies a safe target. The following checks are pending operator
-work. The Coordinator owns external evidence and the incident decision log. A human owner must
-approve any production DNS, DDNS, ingress or cluster change and its rollback plan. Keep releases
-separate. Leave admin routes, unrelated records and storage permissions alone.
+**Observed on 2026-12-21.** Fresh Chrome on `popcornsociety.app` found Nightcrawler.
+`POST /api/v1/search/movies?query=Nightcrawler` and `GET /api/v1/movies/{id}` returned
+200. The real poster measured 0×0 on both pages. With the destination pinned to the
+verified apex address and the original Host, SNI and TLS validation preserved, both
+poster variants loaded and the legacy API POST succeeded.
 
-### Establish the failing path
+Both authoritative nameservers and two public resolvers returned the old address for
+both legacy hosts. Namecheap lists separate A + Dynamic DNS records in `the-coding-lab.com`.
+The router reports successful DynDNS for `popcornsociety.app`.
 
-1. In external Chrome capture the failure before clearing anything. Compare a previously
-   installed/cached PWA with a fresh profile. Record UTC, network, document and bundle version,
-   request initiator, method, host/path, status, timing, redirect chain, cache source and
-   TLS/CORS diagnostics. Keep evidence private and omit cookies, headers containing credentials,
-   OAuth parameters and raw HAR files. Compare the served bundle with its deployed image digest
-   and the [build settings](popcorn-society-migration.md#api-and-media-migration-164).
-2. For every observed host and each public app alias above, the DNS operator checks delegation
-   for both zones, then compares every authoritative server with two independent public
-   resolvers and the affected network. Record A, AAAA, CNAME chains, TTLs and negative answers.
-   Compare Namecheap Advanced DNS only where authoritative. Check exact relative host labels,
-   wildcard overrides and each DDNS writer's zone, target list, detected WAN address, last
-   successful update and schedule. Identify competing writers and omitted hosts.
-3. The platform operator independently confirms the intended endpoint per host from the
-   router WAN, external reachability, forwarding and actual [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
-   Test each approved candidate externally with the original hostname for SNI and Host
-   (e.g. curl `--resolve HOST:443:ADDRESS`), normal certificate validation and no credentials.
-   Compare with normal resolution, including each advertised address family. Stop on uncertain
-   ownership. Never copy an address from the issue or infer it from a working homepage.
+### Proposed Namecheap repair
+
+**Human approval required. DNS repair and external acceptance remain pending.**
+
+1. The DNS owner privately saves record types, values, TTLs and updater settings, agrees
+   on rollback with the platform owner and rules out competing DDNS writes to either
+   label. Confirm no conflicting records and recheck [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
+2. Once approved, replace only `object-storage.imdb-clone` and `backend.imdb-clone` in
+   that zone with one CNAME each to `popcornsociety.app`. Keep URLs, HTTP Host, SNI and
+   certificates for the original names unchanged. No HTTP redirect or release is needed.
+3. The router operator keeps the apex current. The DNS owner checks both CNAME chains
+   on both authoritative servers, then checks the full chains and final A/AAAA answers
+   through two public resolvers after cache expiry, after DDNS refresh and at the next WAN
+   address change. Verify neither alias was overwritten. The Coordinator repeats the
+   checks below without address overrides and records the results privately.
 
 ### External acceptance
 
@@ -79,8 +77,11 @@ curl --max-time 10 --silent --show-error --fail \
 - Fetch a real returned poster using the browser's exact object URL. Require an uncached GET
   200 with image content and successful decode. Check WebP and any requested JPEG fallback,
   excluding placeholders. A bucket root or HEAD cannot prove object access.
-- Follow both legacy and www page requests with `/movie-search?query=Nightcrawler` through
-  one 308 to the same path and query on the apex, then 200. Check login, authenticated
+- Test GET and HEAD on both www and the legacy page host for `/` and
+  `/movie-search?query=Nightcrawler`. Require exactly one permanent redirect preserving
+  path and query to the apex, then 200. On 2026-12-21 both hosts returned 301 for GET
+  and 308 for HEAD on both paths.
+- Check login, authenticated
   reload, logout and the [identity checks](popcorn-society-migration.md#api-and-media-migration-164).
   Require both profiles to pass without unexpected redirects, TLS, CORS or console errors.
   Test the old client before updating it, then reopen normally and verify the new bundle.
@@ -89,22 +90,11 @@ curl --max-time 10 --silent --show-error --fail \
 
 ### Repair and rollback
 
-Privately snapshot the prior records (type, owner, value, TTL), DDNS mappings and schedules,
-routing revision, certificate references and deployed image/config versions. Name a rollback
-operator and agree on a known working target before edits. Keep secrets out of evidence.
-
-- If pinned probes succeed and DNS differs from the verified target, the DNS owner corrects
-  only confirmed broken records and their updater mappings under approval. Check for a rewrite
-  on the next cycle. If authorities agree and only caches lag, wait for expiry and retest.
-- If pinned probes fail, escalate timeouts and certificate failures to the platform owner.
-  For HTML or 5xx check path routing and upstream health. For JSON without hits investigate
-  catalog/search health. For object 403/404 compare bucket, key and access with a known good
-  poster. Avoid DNS changes for application failures.
-- On regression, wrong destination, failed auth or DDNS drift, halt rollout. Under the approved
-  plan stop conflicting writes, restore the last verified routing and matching updater state,
-  then resume the designated writer and repeat acceptance. Never reinstate a known stale or
-  unowned address. If no safe baseline exists, escalate to the incident owner. Keep serving
-  both valid paths through cache expiry. Close only after the Coordinator records all passes.
+If either alias drifts, TLS fails or clients regress, halt the change. Under the approved
+rollback plan, the DNS owner restores affected A records using a freshly verified working
+destination and a single designated updater per record. Never replay the stale address.
+If no safe target is available, escalate to the platform owner. Repeat external acceptance
+after propagation. Keep admin routes and unrelated records untouched.
 
 ## Private Operator Tunnels
 

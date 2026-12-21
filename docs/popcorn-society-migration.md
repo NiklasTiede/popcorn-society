@@ -75,7 +75,7 @@ which hosts an installed client uses today.
    changes alone cannot update previously downloaded JS.
 5. **Observe or revert.** On regression stop promotion and restore the previous working
    frontend digest/config first under approval. Keep the apex live and never reverse the
-   cached 308s. Maintain both URL sets, certificates and referenced assets for cached builds.
+   cached permanent redirects. Maintain both URL sets, certificates and referenced assets for cached builds.
    Follow [routing rollback](operations.md#repair-and-rollback) for affected infrastructure.
    After stable checks through propagation and a DDNS cycle, restore normal TTLs. Require
    owner sign-off and traffic evidence covering the agreed client cache/support window before
