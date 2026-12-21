@@ -1,6 +1,6 @@
 # Production Operations
 
-The Popcorn Society domain switch was completed in September 2026. The
+The Popcorn Society public page cutover was completed in September 2026. The
 [migration record](popcorn-society-migration.md) documents the cutover, retained legacy routes and
 rollback constraints.
 
@@ -13,8 +13,10 @@ profiles, and Argo CD remain private and are reached through SSH-backed Kubernet
 | Surface | URL | Access |
 | --- | --- | --- |
 | Popcorn Society | `https://popcornsociety.app` | Canonical public application |
+| www | `https://www.popcornsociety.app` | Permanent redirect to the canonical domain |
+| Browser API | `https://popcornsociety.app/api/v1/` | Same origin in the checked-in production build |
 | Legacy public pages | `https://imdb-clone.the-coding-lab.com` | Permanent redirect to the canonical domain |
-| Backend API | `https://backend.imdb-clone.the-coding-lab.com` | Public application API |
+| Legacy backend API | `https://backend.imdb-clone.the-coding-lab.com` | Public application API |
 | Public movie media | `https://object-storage.imdb-clone.the-coding-lab.com` | Public objects only |
 | Grafana | `https://grafana.imdb-clone.the-coding-lab.com` | Authenticated read-only viewer |
 | Argo CD | `https://argocd.imdb-clone.the-coding-lab.com` | Operator IP allowlist |
@@ -28,6 +30,81 @@ Copy the viewer password directly to the macOS clipboard without printing it:
 ```bash
 make cluster-copy-grafana-viewer-password
 ```
+
+## Search and poster incident (#164)
+
+**Restore existing clients first.** On 2026-12-20 one resolver returned different addresses
+for the apex and the legacy backend/media pair. A legacy GET timed out. Neither observation
+establishes stale DDNS or identifies a safe target. The following checks are pending operator
+work. The Coordinator owns external evidence and the incident decision log. A human owner must
+approve any production DNS, DDNS, ingress or cluster change and its rollback plan. Keep releases
+separate. Leave admin routes, unrelated records and storage permissions alone.
+
+### Establish the failing path
+
+1. In external Chrome capture the failure before clearing anything. Compare a previously
+   installed/cached PWA with a fresh profile. Record UTC, network, document and bundle version,
+   request initiator, method, host/path, status, timing, redirect chain, cache source and
+   TLS/CORS diagnostics. Keep evidence private and omit cookies, headers containing credentials,
+   OAuth parameters and raw HAR files. Compare the served bundle with its deployed image digest
+   and the [build settings](popcorn-society-migration.md#api-and-media-migration-164).
+2. For every observed host and each public app alias above, the DNS operator checks delegation
+   for both zones, then compares every authoritative server with two independent public
+   resolvers and the affected network. Record A, AAAA, CNAME chains, TTLs and negative answers.
+   Compare Namecheap Advanced DNS only where authoritative. Check exact relative host labels,
+   wildcard overrides and each DDNS writer's zone, target list, detected WAN address, last
+   successful update and schedule. Identify competing writers and omitted hosts.
+3. The platform operator independently confirms the intended endpoint per host from the
+   router WAN, external reachability, forwarding and actual [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
+   Test each approved candidate externally with the original hostname for SNI and Host
+   (e.g. curl `--resolve HOST:443:ADDRESS`), normal certificate validation and no credentials.
+   Compare with normal resolution, including each advertised address family. Stop on uncertain
+   ownership. Never copy an address from the issue or infer it from a working homepage.
+
+### External acceptance
+
+Run from outside the home LAN before and after repair, again after the previous TTLs expire
+and after a confirmed scheduled DDNS refresh. Record each outcome and recheck DNS convergence.
+Use the actual browser origin first. Repeat the anonymous probe on supported legacy API routes.
+
+```sh
+curl --max-time 10 --silent --show-error --fail \
+  -H 'Content-Type: application/json' --data '{"movieGenre":[]}' \
+  'https://popcornsociety.app/api/v1/search/movies?query=Nightcrawler&page=0&size=30'
+```
+
+- Require POST 200 JSON with a matching title in `content`. The query is a URL parameter and
+  the body is required. Open that result and verify `GET /api/v1/movies/{movieId}` returns
+  the same ID and renders on reload. HTML 200 can be the Nginx SPA fallback.
+- Fetch a real returned poster using the browser's exact object URL. Require an uncached GET
+  200 with image content and successful decode. Check WebP and any requested JPEG fallback,
+  excluding placeholders. A bucket root or HEAD cannot prove object access.
+- Follow both legacy and www page requests with `/movie-search?query=Nightcrawler` through
+  one 308 to the same path and query on the apex, then 200. Check login, authenticated
+  reload, logout and the [identity checks](popcorn-society-migration.md#api-and-media-migration-164).
+  Require both profiles to pass without unexpected redirects, TLS, CORS or console errors.
+  Test the old client before updating it, then reopen normally and verify the new bundle.
+  Inspect HTTP cache headers, asset hashes and any registered worker/Cache Storage. An install
+  alone does not prove a worker is active. Use cache bypass only as a diagnostic comparison.
+
+### Repair and rollback
+
+Privately snapshot the prior records (type, owner, value, TTL), DDNS mappings and schedules,
+routing revision, certificate references and deployed image/config versions. Name a rollback
+operator and agree on a known working target before edits. Keep secrets out of evidence.
+
+- If pinned probes succeed and DNS differs from the verified target, the DNS owner corrects
+  only confirmed broken records and their updater mappings under approval. Check for a rewrite
+  on the next cycle. If authorities agree and only caches lag, wait for expiry and retest.
+- If pinned probes fail, escalate timeouts and certificate failures to the platform owner.
+  For HTML or 5xx check path routing and upstream health. For JSON without hits investigate
+  catalog/search health. For object 403/404 compare bucket, key and access with a known good
+  poster. Avoid DNS changes for application failures.
+- On regression, wrong destination, failed auth or DDNS drift, halt rollout. Under the approved
+  plan stop conflicting writes, restore the last verified routing and matching updater state,
+  then resume the designated writer and repeat acceptance. Never reinstate a known stale or
+  unowned address. If no safe baseline exists, escalate to the incident owner. Keep serving
+  both valid paths through cache expiry. Close only after the Coordinator records all passes.
 
 ## Private Operator Tunnels
 

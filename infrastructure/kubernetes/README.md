@@ -167,15 +167,23 @@ syncs contain no full-seed hook and cannot recreate that stuck state.
 
 ## Public Hosts
 
-The home-cluster ingress exposes these public hostnames:
+Expected routing after the page cutover. The platform operator must verify the live
+configuration against the deployed GitOps revision before approving a DNS target.
 
-- `imdb-clone.the-coding-lab.com` for the frontend
+- `popcornsociety.app` for pages, same-origin API, identity and Concierge
+- `www.popcornsociety.app` for permanent page redirects to the apex
+- `imdb-clone.the-coding-lab.com` for permanent page redirects and retained API/auth routes
 - `backend.imdb-clone.the-coding-lab.com` for the backend API
 - `object-storage.imdb-clone.the-coding-lab.com` for public movie media
 - `grafana.imdb-clone.the-coding-lab.com` for public read-only observability dashboards
 
-These DNS records should point to the current public home IP. The router
-must forward TCP ports `80` and `443` to the k3s node at `192.168.178.44`.
+For [incident #164](../../docs/operations.md#search-and-poster-incident-164), the DNS
+owner confirms the intended public endpoint for each application host with the platform
+owner. Verify TCP 80/443 forwarding to the intended Traefik node (documented LAN target
+`192.168.178.44`). Check host rules, path priority, middleware and ready service endpoints.
+Verify API, OAuth, login and WebAuthn reach Java ahead of page fallback or redirects.
+Preserve Concierge routes. Media must reach public objects with bucket and key intact.
+Keep admin endpoints out of this change.
 
 The `argocd.imdb-clone.the-coding-lab.com` hostname is also routed through
 Traefik, but it is protected by a Traefik IP allowlist for the home LAN
@@ -191,6 +199,19 @@ The home cluster uses cert-manager with a Let's Encrypt `ClusterIssuer`.
 Certificates are requested from the public ingresses through HTTP-01 challenges
 handled by Traefik. Keep both TCP `80` and `443` forwarded from the router to
 `192.168.178.44`; port `80` is required for initial issuance and renewal.
+
+For every serving and redirect host verify the ingress TLS binding, certificate readiness,
+SAN coverage, expiry and trusted chain actually served with that SNI from outside. Check
+HTTP-01 reachability on port 80 through redirects and renewal status before switching clients.
+Keep existing certificates renewable while staging separate coverage for new names.
+
+The platform owner records the working revision and TLS references privately. After human
+approval, stage additive routing via GitOps and verify reconciliation, then run the
+[external checks](../../docs/operations.md#external-acceptance). If a rule shadows an existing
+path or TLS fails, stop client promotion. Revert the offending change through GitOps under
+the rollback approval, retain routes and valid certificates needed by cached clients and
+recheck reconciliation and external traffic. Coordinate DNS rollback with the DNS owner
+using the [migration sequence](../../docs/popcorn-society-migration.md#api-and-media-migration-164).
 
 ## Observability
 
