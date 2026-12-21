@@ -158,6 +158,8 @@ def launch_prepared(selector, choice, message):
         or child.get("linkedIssue") != number
         or child["workspaceStatus"] != "todo"
         or child.get("linkedPR")
+        or child.get("hostId") != "local"
+        or changed("HEAD", Path(child["path"]))
         or any(a["worktreeId"] == child["id"] for a in orca("agent", "list")["agents"])
     ):
         raise SystemExit("Reservation changed during setup")
