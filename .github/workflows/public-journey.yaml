@@ -1,0 +1,33 @@
+# Local draft only. Keep both the schedule and job disabled pending operator approval.
+name: Public catalog journey
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-catalog-journey
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.event_name == 'schedule' && vars.PUBLIC_JOURNEY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn --cwd frontend install --frozen-lockfile --ignore-scripts
+      - run: yarn --cwd frontend playwright install --with-deps chromium
+      - name: Check Nightcrawler once
+        timeout-minutes: 1
+        run: scripts/public-journey --live
