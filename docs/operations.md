@@ -39,31 +39,36 @@ make cluster-copy-grafana-viewer-password
 verified apex address and the original Host, SNI and TLS validation preserved, both
 poster variants loaded and the legacy API POST succeeded.
 
-Both authoritative nameservers and two public resolvers returned the old address for
-both legacy hosts. Namecheap lists separate A + Dynamic DNS records in `the-coding-lab.com`.
-The router reports successful DynDNS for `popcornsociety.app`.
+Before repair, both authoritative nameservers and two public resolvers returned the old
+address for both legacy hosts.
 
-### Proposed Namecheap repair
+### Namecheap repair and recheck
 
-**Human approval required. DNS repair and external acceptance remain pending.**
+With explicit user approval, the Coordinator replaced the two A + Dynamic DNS records in
+`the-coding-lab.com` at Namecheap. **On 2026-12-21 at 18:42 UTC**, both authoritative
+nameservers returned CNAMEs to `popcornsociety.app` for `object-storage.imdb-clone` and
+`backend.imdb-clone`. Some recursive resolvers initially retained old answers.
+The aliases preserve the original URLs, HTTP Host and TLS SNI.
 
-1. The DNS owner privately saves record types, values, TTLs and updater settings, agrees
-   on rollback with the platform owner and rules out competing DDNS writes to either
-   label. Confirm no conflicting records and recheck [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
-2. Once approved, replace only `object-storage.imdb-clone` and `backend.imdb-clone` in
-   that zone with one CNAME each to `popcornsociety.app`. Keep URLs, HTTP Host, SNI and
-   certificates for the original names unchanged. No HTTP redirect or release is needed.
-3. The router operator keeps the apex current. The DNS owner checks both CNAME chains
-   on both authoritative servers, then checks the full chains and final A/AAAA answers
-   through two public resolvers after cache expiry, after DDNS refresh and at the next WAN
-   address change. Verify neither alias was overwritten. The Coordinator repeats the
-   checks below without address overrides and records the results privately.
+1. The DNS owner rechecks each CNAME directly on both authoritative servers and rules out
+   competing DDNS writers for those labels. After the previous TTLs expire, compare the
+   full chains and final A/AAAA answers with the apex through two independent public
+   resolvers and the affected network. Investigate persistent differences before editing DNS.
+2. The FRITZ!Box reported DynDNS for `popcornsociety.app`, while Namecheap showed a regular
+   A record at `@`. Automatic updates remain unverified. At the next real WAN address
+   change, the router operator checks whether the authoritative apex updates automatically
+   to the independently confirmed destination. Confirm both aliases survive the refresh,
+   repeat the resolver checks after cache expiry and recheck [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
+   Escalate a stale apex to the DNS owner since both aliases depend on it.
 
 ### External acceptance
 
-Run from outside the home LAN before and after repair, again after the previous TTLs expire
-and after a confirmed scheduled DDNS refresh. Record each outcome and recheck DNS convergence.
-Use the actual browser origin first. Repeat the anonymous probe on supported legacy API routes.
+**Pending:** external network, existing PWA, real login and the next address change.
+A new media hostname remains a [separate migration](popcorn-society-migration.md#api-and-media-migration-164).
+
+After propagation and again after the next address change, the Coordinator tests from
+outside the home LAN without address overrides, using fresh Chrome and the existing PWA.
+Record outcomes privately. Repeat the anonymous POST on the legacy backend as well.
 
 ```sh
 curl --max-time 10 --silent --show-error --fail \
@@ -81,8 +86,7 @@ curl --max-time 10 --silent --show-error --fail \
   `/movie-search?query=Nightcrawler`. Require exactly one permanent redirect preserving
   path and query to the apex, then 200. On 2026-12-21 both hosts returned 301 for GET
   and 308 for HEAD on both paths.
-- Check login, authenticated
-  reload, logout and the [identity checks](popcorn-society-migration.md#api-and-media-migration-164).
+- Check real login, authenticated reload, logout and the [identity checks](popcorn-society-migration.md#api-and-media-migration-164).
   Require both profiles to pass without unexpected redirects, TLS, CORS or console errors.
   Test the old client before updating it, then reopen normally and verify the new bundle.
   Inspect HTTP cache headers, asset hashes and any registered worker/Cache Storage. An install
@@ -90,8 +94,8 @@ curl --max-time 10 --silent --show-error --fail \
 
 ### Repair and rollback
 
-If either alias drifts, TLS fails or clients regress, halt the change. Under the approved
-rollback plan, the DNS owner restores affected A records using a freshly verified working
+If either alias drifts, TLS fails or clients regress, pause further migration. Obtain explicit
+approval before rollback. The DNS owner replaces only affected aliases with A records using a verified
 destination and a single designated updater per record. Never replay the stale address.
 If no safe target is available, escalate to the platform owner. Repeat external acceptance
 after propagation. Keep admin routes and unrelated records untouched.
