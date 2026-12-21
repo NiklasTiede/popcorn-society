@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+const path = require("node:path");
+
+const site = "https://popcornsociety.app";
+const api = "https://backend.imdb-clone.the-coding-lab.com";
+const storage = "https://object-storage.imdb-clone.the-coding-lab.com";
+const start = site + "/movie-search?query=Nightcrawler";
+const details = "/api/v1/movies/2872718";
+const search = "/api/v1/search/movies";
+const posters = "/imdb-clone/movies/posters/";
+
+function allowed(request) {
+  const { origin, pathname, searchParams } = new URL(request.url());
+  if (request.method() === "GET") {
+    return (
+      (origin === site &&
+        ["document", "script", "stylesheet", "font", "image"].includes(
+          request.resourceType(),
+        )) ||
+      (origin === api && pathname === details) ||
+      (origin === storage && pathname.startsWith(posters))
+    );
+  }
+  // The catalog query is read-only despite using POST.
+  return (
+    request.method() === "POST" &&
+    origin === api &&
+    pathname === search &&
+    searchParams.get("query") === "Nightcrawler"
+  );
+}
+
+async function fixture(route, dir, fault) {
+  const { origin, pathname } = new URL(route.request().url());
+  if (origin === site) {
+    if (fault === "html") return route.fulfill({ status: 503 });
+    const file =
+      pathname === "/movie-search" || pathname === "/movie"
+        ? "index.html"
+        : pathname;
+    return route.fulfill({ path: path.join(dir, file) });
+  }
+  if (origin === api) {
+    const { nightcrawler } = require("../frontend/movie-fixtures.ts");
+    if (fault === "api") return route.abort("connectionrefused");
+    const movie =
+      fault === "detail" && pathname === details
+        ? { ...nightcrawler, primaryTitle: "Wrong title" }
+        : nightcrawler;
+    return route.fulfill({
+      json:
+        pathname === details
+          ? movie
+          : {
+              content: [movie],
+              page: 0,
+              size: 20,
+              totalElements: 1,
+              totalPages: 1,
+              last: true,
+            },
+    });
+  }
+  return route.fulfill({
+    contentType: "image/svg+xml",
+    body:
+      fault === "poster"
+        ? "corrupt"
+        : '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"/>',
+  });
+}
+
+let requests = 0;
+async function step(name, check) {
+  const before = performance.now();
+  let timer;
+  let ok = false;
+  try {
+    await Promise.race([
+      check(),
+      new Promise((_, reject) => {
+        timer = setTimeout(reject, 10000);
+      }),
+    ]);
+    ok = true;
+  } finally {
+    clearTimeout(timer);
+    console.log(
+      JSON.stringify({
+        step: name,
+        ok,
+        ms: Math.round(performance.now() - before),
+        requests,
+      }),
+    );
+  }
+}
+
+async function run(browser, dir, fault) {
+  const context = await browser.newContext({
+    offline: Boolean(dir),
+    serviceWorkers: "block",
+  });
+  await context.routeWebSocket("**/*", (socket) => socket.close());
+  await context.route("**/*", (route) => {
+    if (!allowed(route.request()) || requests >= 100) return route.abort();
+    requests++;
+    return dir ? fixture(route, dir, fault) : route.continue();
+  });
+  const page = await context.newPage();
+  const link = page
+    .getByRole("grid", { name: "Search results" })
+    .getByRole("link", { name: /\bNightcrawler\b/ });
+  const unreachable = new Promise((resolve) => {
+    page.on("requestfailed", (request) => {
+      if (request.url().startsWith(api + search + "?")) resolve(null);
+    });
+  });
+  const result = page
+    .waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.origin === api &&
+        url.pathname === search &&
+        response.request().method() === "POST"
+      );
+    })
+    .catch(() => null);
+  await step("https", async () => {
+    const response = await page.goto(start, { waitUntil: "commit" });
+    if (
+      response.status() !== 200 ||
+      response.url() !== start ||
+      !response.headers()["content-type"]?.includes("text/html")
+    )
+      throw Error();
+  });
+  await step("search", async () => {
+    if ((await Promise.race([result, unreachable]))?.status() !== 200)
+      throw Error();
+    await link.waitFor();
+  });
+  let token;
+  await step("detail", async () => {
+    const [response] = await Promise.all([
+      page.waitForResponse(api + details),
+      link.click(),
+    ]);
+    if (response.status() !== 200) throw Error();
+    const movie = await response.json();
+    if (movie.id !== 2872718 || movie.primaryTitle !== "Nightcrawler")
+      throw Error();
+    token = movie.posterImageToken;
+    await page.waitForURL(site + "/movie?id=2872718");
+    await page
+      .getByRole("heading", { name: "Nightcrawler", exact: true })
+      .waitFor();
+  });
+  await step("poster", async () => {
+    if (!token) throw Error();
+    const poster = page.getByAltText("Nightcrawler poster", { exact: true });
+    await poster.waitFor();
+    const prefix = storage + posters + token + "_size_600x900.";
+    await page.waitForFunction(
+      async ({ image, prefix }) => {
+        const src = image.currentSrc;
+        if (src && image.complete && !src.startsWith(prefix)) throw Error();
+        if (![prefix + "webp", prefix + "jpg"].includes(src)) return false;
+        try {
+          await image.decode();
+          return (
+            image.currentSrc === src &&
+            image.naturalWidth > 0 &&
+            image.naturalHeight > 0
+          );
+        } catch {
+          return false;
+        }
+      },
+      { image: await poster.elementHandle(), prefix },
+    );
+  });
+}
+
+async function main() {
+  const [, , mode, dir, fault] = process.argv;
+  if (
+    !(mode === "--live" && process.argv.length === 3) &&
+    !(
+      mode === "--fixture" &&
+      dir &&
+      ["healthy", "html", "api", "detail", "poster"].includes(fault)
+    )
+  ) {
+    console.error(
+      "Expected --fixture BUILD_DIR healthy|html|api|detail|poster or explicit --live",
+    );
+    process.exitCode = 2;
+    return;
+  }
+  const { chromium } = require("../frontend/node_modules/@playwright/test");
+  const browser = await chromium.launch({ timeout: 10000 });
+  try {
+    await run(browser, dir, fault);
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(() => {
+  if (!requests) console.error("Browser setup or initial navigation failed");
+  process.exitCode = 1;
+});
