@@ -3,7 +3,7 @@
 ## Scope and current state
 
 The product name is **Popcorn Society** and the canonical production URL is
-**https://popcornsociety.app**. The domain cutover completed on 2026-09-16 with release 1.7.1.
+**https://popcornsociety.app**. The public page cutover completed on 2026-09-16 with release 1.7.1.
 Public page requests to `https://imdb-clone.the-coding-lab.com` and
 `https://www.popcornsociety.app` permanently redirect to the same path and query on the canonical
 domain. Legacy API, OAuth and WebAuthn routes remain available where cross-origin redirects would
@@ -22,6 +22,64 @@ The active Argo CD kustomization references both migration components under
 `infrastructure/clusters/home/apps/components/popcorn-society`: `serve` owns the canonical ingress,
 identity profile and allowed origins; `redirect` owns the permanent public-page redirects and
 removes the temporary preview `noindex`. The temporary render previews were retired after cutover.
+
+## API and media migration (#164)
+
+**Pending operator decision.** Complete [recovery and external acceptance](operations.md#search-and-poster-incident-164)
+before migrating. The September record below covers the page cutover. It cannot establish
+which hosts an installed client uses today.
+
+1. **Agree on origins.** The application and DNS owners should confirm the existing
+   `https://popcornsociety.app/api/v1/` for browser API traffic and consider
+   `https://media.popcornsociety.app` for public objects. The media name is a proposal.
+   Decide whether independent consumers need an additional API alias. Keep the legacy backend
+   and object-storage names serving requests directly, including POST and preflight.
+   Never apply the page redirect to these endpoints.
+2. **Stage routing.** With human approval, the DNS owner lowers relevant TTLs where supported
+   and waits out the old TTL before switching. Document who updates each dynamic target.
+   Prefer an alias to a verified maintained target where it shares the same endpoint, or
+   explicitly include the new address record in DDNS. Check for conflicting records and
+   publish IPv6 only after independent reachability tests. The platform owner prepares
+   [parallel ingress and TLS](../infrastructure/kubernetes/README.md#https-certificates),
+   publishes challenge-reachable DNS with the DNS owner and verifies issuance, SNI and
+   real requests on both sets of hosts before any frontend change.
+3. **Validate identity and browser access.** Keep `prod,popcorn` and check effective
+   `application-popcorn.properties` overrides. Both identity hosts and the WebAuthn origin
+   should remain `https://popcornsociety.app`, RP ID `popcornsociety.app`. Verify forwarded
+   HTTPS and host, email links, relative `/oauth2/authorization/{provider}` starts and the
+   exact [Google and GitHub callbacks](#2-prepare-dns-and-provider-settings-completed).
+   Test return to the apex, password login and an enrolled apex passkey. Confirm
+   `POPCORN_SESSION` scope, Secure, HttpOnly and SameSite in Chrome, persistence on reload
+   and invalidation on logout. Check the readable `XSRF-TOKEN` and matching `X-XSRF-TOKEN`
+   on a protected request. Search is exempt in `WebSecurityConfig`.
+
+   A sibling API host changes origin. The shared Axios client in
+   `frontend/src/shared/api/httpClient.ts` sets XSRF names without enabling cross-origin
+   credentials. Relative passkey calls stay on the page origin. Require a separate reviewed
+   session and CSRF design before moving authenticated traffic. For cross-origin requests
+   verify OPTIONS where required and the actual response for the exact allowed frontend
+   origin, requested methods and headers. Require credential support on both sides for
+   credentialed calls, never wildcard origins with credentials. Reject untrusted origins
+   for private reads. Check media CORS for fetch/canvas use separately from image display.
+   Keep media requests free of session cookies.
+4. **Release separately.** The release owner compares the shipped assets with
+   `frontend/.env.production` and `frontend/Dockerfile`. In `frontend/src/shared/api/moviesApi.ts`
+   the preferred `VITE_POPCORN_SOCIETY_BACKEND_ADDRESS` falls back to the explicitly empty
+   `VITE_IMDB_CLONE_BACKEND_ADDRESS` for same-origin calls. Keep that effective value and
+   `VITE_SITE_URL=https://popcornsociety.app`. For `frontend/src/shared/media/imageUrls.ts`,
+   set the build input `VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS` to the approved HTTPS
+   origin without a trailing slash to supersede `VITE_IMDB_CLONE_OBJECT_STORAGE_ADDRESS`.
+   Preserve `VITE_POPCORN_SOCIETY_OBJECT_STORAGE_BUCKET` (default `imdb-clone`) and
+   `/movies/posters/{posterImageToken}_size_{size}.webp` with JPG fallback. Verify a
+   rebuilt candidate with the external checklist before widening rollout. Runtime env
+   changes alone cannot update previously downloaded JS.
+5. **Observe or revert.** On regression stop promotion and restore the previous working
+   frontend digest/config first under approval. Keep the apex live and never reverse the
+   cached permanent redirects. Maintain both URL sets, certificates and referenced assets for cached builds.
+   Follow [routing rollback](operations.md#repair-and-rollback) for affected infrastructure.
+   After stable checks through propagation and a DDNS cycle, restore normal TTLs. Require
+   owner sign-off and traffic evidence covering the agreed client cache/support window before
+   retiring any legacy API or media route. Preserve the separate page redirect commitment.
 
 ## Technical project rename
 

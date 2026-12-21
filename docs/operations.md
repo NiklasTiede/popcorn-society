@@ -1,6 +1,6 @@
 # Production Operations
 
-The Popcorn Society domain switch was completed in September 2026. The
+The Popcorn Society public page cutover was completed in September 2026. The
 [migration record](popcorn-society-migration.md) documents the cutover, retained legacy routes and
 rollback constraints.
 
@@ -13,8 +13,10 @@ profiles, and Argo CD remain private and are reached through SSH-backed Kubernet
 | Surface | URL | Access |
 | --- | --- | --- |
 | Popcorn Society | `https://popcornsociety.app` | Canonical public application |
+| www | `https://www.popcornsociety.app` | Permanent redirect to the canonical domain |
+| Browser API | `https://popcornsociety.app/api/v1/` | Same origin in the checked-in production build |
 | Legacy public pages | `https://imdb-clone.the-coding-lab.com` | Permanent redirect to the canonical domain |
-| Backend API | `https://backend.imdb-clone.the-coding-lab.com` | Public application API |
+| Legacy backend API | `https://backend.imdb-clone.the-coding-lab.com` | Public application API |
 | Public movie media | `https://object-storage.imdb-clone.the-coding-lab.com` | Public objects only |
 | Grafana | `https://grafana.imdb-clone.the-coding-lab.com` | Authenticated read-only viewer |
 | Argo CD | `https://argocd.imdb-clone.the-coding-lab.com` | Operator IP allowlist |
@@ -28,6 +30,75 @@ Copy the viewer password directly to the macOS clipboard without printing it:
 ```bash
 make cluster-copy-grafana-viewer-password
 ```
+
+## Search and poster incident (#164)
+
+**Observed on 2026-12-21.** Fresh Chrome on `popcornsociety.app` found Nightcrawler.
+`POST /api/v1/search/movies?query=Nightcrawler` and `GET /api/v1/movies/{id}` returned
+200. The real poster measured 0×0 on both pages. With the destination pinned to the
+verified apex address and the original Host, SNI and TLS validation preserved, both
+poster variants loaded and the legacy API POST succeeded.
+
+Before repair, both authoritative nameservers and two public resolvers returned the old
+address for both legacy hosts.
+
+### Namecheap repair and recheck
+
+With explicit user approval, the Coordinator replaced the two A + Dynamic DNS records in
+`the-coding-lab.com` at Namecheap. **On 2026-12-21 at 18:42 UTC**, both authoritative
+nameservers returned CNAMEs to `popcornsociety.app` for `object-storage.imdb-clone` and
+`backend.imdb-clone`. Some recursive resolvers initially retained old answers.
+The aliases preserve the original URLs, HTTP Host and TLS SNI.
+
+1. The DNS owner rechecks each CNAME directly on both authoritative servers and rules out
+   competing DDNS writers for those labels. After the previous TTLs expire, compare the
+   full chains and final A/AAAA answers with the apex through two independent public
+   resolvers and the affected network. Investigate persistent differences before editing DNS.
+2. The FRITZ!Box reported DynDNS for `popcornsociety.app`, while Namecheap showed a regular
+   A record at `@`. Automatic updates remain unverified. At the next real WAN address
+   change, the router operator checks whether the authoritative apex updates automatically
+   to the independently confirmed destination. Confirm both aliases survive the refresh,
+   repeat the resolver checks after cache expiry and recheck [ingress and TLS](../infrastructure/kubernetes/README.md#public-hosts).
+   Escalate a stale apex to the DNS owner since both aliases depend on it.
+
+### External acceptance
+
+**Pending:** external network, existing PWA, real login and the next address change.
+A new media hostname remains a [separate migration](popcorn-society-migration.md#api-and-media-migration-164).
+
+After propagation and again after the next address change, the Coordinator tests from
+outside the home LAN without address overrides, using fresh Chrome and the existing PWA.
+Record outcomes privately. Repeat the anonymous POST on the legacy backend as well.
+
+```sh
+curl --max-time 10 --silent --show-error --fail \
+  -H 'Content-Type: application/json' --data '{"movieGenre":[]}' \
+  'https://popcornsociety.app/api/v1/search/movies?query=Nightcrawler&page=0&size=30'
+```
+
+- Require POST 200 JSON with a matching title in `content`. The query is a URL parameter and
+  the body is required. Open that result and verify `GET /api/v1/movies/{movieId}` returns
+  the same ID and renders on reload. HTML 200 can be the Nginx SPA fallback.
+- Fetch a real returned poster using the browser's exact object URL. Require an uncached GET
+  200 with image content and successful decode. Check WebP and any requested JPEG fallback,
+  excluding placeholders. A bucket root or HEAD cannot prove object access.
+- Test GET and HEAD on both www and the legacy page host for `/` and
+  `/movie-search?query=Nightcrawler`. Require exactly one permanent redirect preserving
+  path and query to the apex, then 200. On 2026-12-21 both hosts returned 301 for GET
+  and 308 for HEAD on both paths.
+- Check real login, authenticated reload, logout and the [identity checks](popcorn-society-migration.md#api-and-media-migration-164).
+  Require both profiles to pass without unexpected redirects, TLS, CORS or console errors.
+  Test the old client before updating it, then reopen normally and verify the new bundle.
+  Inspect HTTP cache headers, asset hashes and any registered worker/Cache Storage. An install
+  alone does not prove a worker is active. Use cache bypass only as a diagnostic comparison.
+
+### Repair and rollback
+
+If either alias drifts, TLS fails or clients regress, pause further migration. Obtain explicit
+approval before rollback. The DNS owner replaces only affected aliases with A records using a verified
+destination and a single designated updater per record. Never replay the stale address.
+If no safe target is available, escalate to the platform owner. Repeat external acceptance
+after propagation. Keep admin routes and unrelated records untouched.
 
 ## Private Operator Tunnels
 
