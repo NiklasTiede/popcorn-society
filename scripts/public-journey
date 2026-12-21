@@ -2,29 +2,36 @@
 const path = require("node:path");
 
 const site = "https://popcornsociety.app";
-const api = "https://backend.imdb-clone.the-coding-lab.com";
 const storage = "https://object-storage.imdb-clone.the-coding-lab.com";
 const start = site + "/movie-search?query=Nightcrawler";
-const details = "/api/v1/movies/2872718";
 const search = "/api/v1/search/movies";
 const posters = "/imdb-clone/movies/posters/";
 
-function allowed(request) {
+function isNightcrawler(movie) {
+  return (
+    movie.imdbId === "tt2872718" &&
+    movie.primaryTitle === "Nightcrawler" &&
+    movie.startYear === 2014
+  );
+}
+
+function allowed(request, details) {
   const { origin, pathname, searchParams } = new URL(request.url());
   if (request.method() === "GET") {
     return (
       (origin === site &&
+        !pathname.startsWith("/api/") &&
         ["document", "script", "stylesheet", "font", "image"].includes(
           request.resourceType(),
         )) ||
-      (origin === api && pathname === details) ||
+      (origin === site && pathname === details) ||
       (origin === storage && pathname.startsWith(posters))
     );
   }
   // The catalog query is read-only despite using POST.
   return (
     request.method() === "POST" &&
-    origin === api &&
+    origin === site &&
     pathname === search &&
     searchParams.get("query") === "Nightcrawler"
   );
@@ -32,6 +39,34 @@ function allowed(request) {
 
 async function fixture(route, dir, fault) {
   const { origin, pathname } = new URL(route.request().url());
+  if (origin === site && pathname.startsWith("/api/")) {
+    const { nightcrawler } = require("../frontend/movie-fixtures.ts");
+    if (fault === "api") return route.abort("connectionrefused");
+    const movie = {
+      ...nightcrawler,
+      id: fault === "seed" ? nightcrawler.id : 234,
+      imdbId: "tt2872718",
+    };
+    if (pathname === search) {
+      const other = { ...movie, id: 999, imdbId: "tt0000001" };
+      const content = fault === "missing" ? [other] : [other, movie];
+      return route.fulfill({
+        json: {
+          content,
+          page: 0,
+          size: 20,
+          totalElements: content.length,
+          totalPages: 1,
+          last: true,
+        },
+      });
+    }
+    if (pathname !== "/api/v1/movies/" + movie.id) return route.abort();
+    if (fault === "detail") movie.primaryTitle = "Wrong title";
+    if (fault === "wrong-id") movie.id = 999;
+    if (fault === "wrong-imdb") movie.imdbId = "tt0000001";
+    return route.fulfill({ json: movie });
+  }
   if (origin === site) {
     if (fault === "html") return route.fulfill({ status: 503 });
     const file =
@@ -39,27 +74,6 @@ async function fixture(route, dir, fault) {
         ? "index.html"
         : pathname;
     return route.fulfill({ path: path.join(dir, file) });
-  }
-  if (origin === api) {
-    const { nightcrawler } = require("../frontend/movie-fixtures.ts");
-    if (fault === "api") return route.abort("connectionrefused");
-    const movie =
-      fault === "detail" && pathname === details
-        ? { ...nightcrawler, primaryTitle: "Wrong title" }
-        : nightcrawler;
-    return route.fulfill({
-      json:
-        pathname === details
-          ? movie
-          : {
-              content: [movie],
-              page: 0,
-              size: 20,
-              totalElements: 1,
-              totalPages: 1,
-              last: true,
-            },
-    });
   }
   return route.fulfill({
     contentType: "image/svg+xml",
@@ -101,26 +115,28 @@ async function run(browser, dir, fault) {
     offline: Boolean(dir),
     serviceWorkers: "block",
   });
+  let details;
   await context.routeWebSocket("**/*", (socket) => socket.close());
   await context.route("**/*", (route) => {
-    if (!allowed(route.request()) || requests >= 100) return route.abort();
+    if (!allowed(route.request(), details) || requests >= 100)
+      return route.abort();
     requests++;
     return dir ? fixture(route, dir, fault) : route.continue();
   });
   const page = await context.newPage();
-  const link = page
+  const links = page
     .getByRole("grid", { name: "Search results" })
     .getByRole("link", { name: /\bNightcrawler\b/ });
   const unreachable = new Promise((resolve) => {
     page.on("requestfailed", (request) => {
-      if (request.url().startsWith(api + search + "?")) resolve(null);
+      if (request.url().startsWith(site + search + "?")) resolve(null);
     });
   });
   const result = page
     .waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.origin === api &&
+        url.origin === site &&
         url.pathname === search &&
         response.request().method() === "POST"
       );
@@ -135,23 +151,28 @@ async function run(browser, dir, fault) {
     )
       throw Error();
   });
+  let id, link;
   await step("search", async () => {
-    if ((await Promise.race([result, unreachable]))?.status() !== 200)
-      throw Error();
+    const response = await Promise.race([result, unreachable]);
+    if (response?.status() !== 200) throw Error();
+    const match = (await response.json()).content.find(isNightcrawler);
+    if (!Number.isSafeInteger(match?.id) || match.id <= 0) throw Error();
+    id = match.id;
+    details = "/api/v1/movies/" + id;
+    link = links.and(page.locator(`a[href="/movie?id=${id}"]`));
     await link.waitFor();
   });
   let token;
   await step("detail", async () => {
     const [response] = await Promise.all([
-      page.waitForResponse(api + details),
+      page.waitForResponse(site + details),
       link.click(),
     ]);
     if (response.status() !== 200) throw Error();
     const movie = await response.json();
-    if (movie.id !== 2872718 || movie.primaryTitle !== "Nightcrawler")
-      throw Error();
+    if (movie.id !== id || !isNightcrawler(movie)) throw Error();
     token = movie.posterImageToken;
-    await page.waitForURL(site + "/movie?id=2872718");
+    await page.waitForURL(site + "/movie?id=" + id);
     await page
       .getByRole("heading", { name: "Nightcrawler", exact: true })
       .waitFor();
@@ -189,11 +210,21 @@ async function main() {
     !(
       mode === "--fixture" &&
       dir &&
-      ["healthy", "html", "api", "detail", "poster"].includes(fault)
+      [
+        "healthy",
+        "seed",
+        "missing",
+        "wrong-id",
+        "wrong-imdb",
+        "html",
+        "api",
+        "detail",
+        "poster",
+      ].includes(fault)
     )
   ) {
     console.error(
-      "Expected --fixture BUILD_DIR healthy|html|api|detail|poster or explicit --live",
+      "Expected --fixture BUILD_DIR healthy|seed|missing|wrong-id|wrong-imdb|html|api|detail|poster or explicit --live",
     );
     process.exitCode = 2;
     return;

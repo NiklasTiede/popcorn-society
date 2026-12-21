@@ -16,7 +16,7 @@ actionlint .github/workflows/public-journey.yaml
 
 Check that the browser test ran. Infrastructure-only discovery skips that test on
 a checkout without Vite. The test builds the actual SPA in a temporary directory
-with the current public backend and media addresses. Each invocation uses a fresh,
+with a same-origin API and the public media address. Each invocation uses a fresh,
 offline Chromium context. Routes serve local files and the existing Nightcrawler
 fixture or abort. No DNS override, personal profile, external media or login is needed.
 The sequence starts healthy, then restores a healthy run after each of these faults.
@@ -32,16 +32,21 @@ The sequence starts healthy, then restores a healthy run after each of these fau
 
 Live traffic requires the explicit --live argument and separate approval. Use a
 GitHub-hosted runner outside the home cluster. Keep normal DNS and Chromium
-certificate verification. Confirm host ownership and migration plans against #164
-before enabling. The current client uses three origins.
+certificate verification. Per #164, use the application origin for API traffic.
+Only poster delivery requires the external legacy host.
 
 1. **https** opens https://popcornsociety.app/movie-search?query=Nightcrawler
    and checks the exact final URL and HTTP 200 HTML at navigation commit.
 2. **search** checks the read-only POST to
-   https://backend.imdb-clone.the-coding-lab.com/api/v1/search/movies
-   with query Nightcrawler and waits for a visible result link in the rendered grid.
-3. **detail** clicks that link, checks GET /api/v1/movies/2872718 on the same
-   backend, the returned ID and title, the app route /movie?id=2872718 and heading.
+   https://popcornsociety.app/api/v1/search/movies?query=Nightcrawler
+   with the app’s pagination parameters. Find IMDb ID `tt2872718`, title Nightcrawler
+   and year 2014. Require a positive numeric catalog ID and a visible grid link to
+   that ID. The offline tests put a different movie with the same title first.
+3. **detail** clicks that link and checks same-origin GET `/api/v1/movies/{id}`,
+   the returned catalog ID, IMDb ID, title and year, the app route `/movie?id={id}`
+   and heading. The numeric ID comes from search on every run. Tests cover both
+   234 (observed in #164) and 2872718 (local seed), missing IMDb matches and
+   mismatched detail IDs.
 4. **poster** checks the visible image against the returned token under
    https://object-storage.imdb-clone.the-coding-lab.com/imdb-clone/movies/posters/
    and requires successful decode and positive dimensions. A working JPEG fallback

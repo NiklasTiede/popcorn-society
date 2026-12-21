@@ -27,7 +27,7 @@ class PublicJourney(unittest.TestCase):
             cwd=FRONTEND,
             env={
                 **os.environ,
-                "VITE_POPCORN_SOCIETY_BACKEND_ADDRESS": "https://backend.imdb-clone.the-coding-lab.com",
+                "VITE_POPCORN_SOCIETY_BACKEND_ADDRESS": "",
                 "VITE_POPCORN_SOCIETY_OBJECT_STORAGE_ADDRESS": "https://object-storage.imdb-clone.the-coding-lab.com",
             },
             check=True,
@@ -50,6 +50,14 @@ class PublicJourney(unittest.TestCase):
             self.assertEqual(row["ok"], row["step"] != failure, rows)
             self.assertGreaterEqual(row["ms"], 0)
             self.assertLessEqual(row["requests"], 100)
+
+    def test_catalog_identity(self):
+        # Both catalogs include a same-title decoy ahead of the IMDb match.
+        self.check_run("seed")
+        self.check_run("healthy")  # Public catalog ID 234 from #164
+        self.check_run("missing", "search")
+        self.check_run("wrong-id", "detail")
+        self.check_run("wrong-imdb", "detail")
 
     def test_outages_and_recovery(self):
         self.check_run("healthy")
