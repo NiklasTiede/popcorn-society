@@ -27,6 +27,12 @@ def merged_and_clean(tree):
         return False
 
 
+def checkout_dirty(path):
+    return bool(
+        subprocess.check_output(["git", "status", "--porcelain", "-uall"], cwd=path)
+    )
+
+
 def verify_checkout(tree):
     if not tree.get("linkedPR") or tree.get("hostId") != "local":
         return False
@@ -54,9 +60,7 @@ def verify_checkout(tree):
         == subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=path, text=True
         ).strip()
-        and not subprocess.check_output(
-            ["git", "status", "--porcelain", "-uall"], cwd=path
-        )
+        and not checkout_dirty(path)
     )
 
 

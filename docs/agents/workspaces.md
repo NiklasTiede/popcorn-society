@@ -191,12 +191,27 @@ Moving a card alone does not authorize work. Use `backend`, `frontend`,
    fails, inspect the reserved workspace and start the chat there manually.
    Neither command publishes changes or deletes workspaces.
 4. After authorized publication, link the PR with
-   `orca worktree set --worktree current --pr 456` in the child. After merge,
-   mark completed and rename the workspace to remove its numeric prefix.
-   Keep its branch name intact. The queue checks the linked PR merged into
-   master, its head matches the local branch and commit, and the checkout
-   is clean before offering the slot again. Investigate a held slot manually.
-   Run the queue again for the next ticket.
+   `orca worktree set --worktree current --pr 456` in the child.
+5. Before closing a ticket, check that its linked PR was merged into master
+   in this repository. Match its head branch and SHA to the ticket checkout
+   with `git branch --show-current` and `git rev-parse HEAD`. Require empty
+   output from `git status --porcelain -uall`. Investigate any mismatch or
+   held slot before continuing.
+6. Slot release leaves the old child visible. To keep the coordinator's three
+   active children easy to find, manually detach only the finished workspace.
+   Copy its full ID from `orca worktree current --json` in the verified checkout.
+   Check the path and issue again, especially if the slot has been reused.
+   Replace the placeholders below and omit the slot prefix from the display name.
+
+   ```sh
+   orca worktree set --worktree 'id:<repo-id>::<absolute-ticket-path>' \
+     --no-parent --workspace-status completed --display-name '#<issue> <short title>'
+   ```
+
+   Confirm the completed workspace appears outside the coordinator and the
+   active children are unchanged. This manual metadata update preserves the
+   checkout and branch. Run the queue again for the next ticket. See the
+   [local dispatcher drill](dispatcher-drill.md) for release and recovery cases.
 
 Use todo for scoped tasks, in-progress for a single
 implementation owner, in-review for validated work or decisions, completed after merge.
@@ -256,7 +271,8 @@ slot without a known scope pauses new assignments. The dispatcher checks the
 queue again after setup and doctor. Workers plan, implement and verify locally.
 Review publication and merge separately. Link the PR in the worker as above.
 Once an in-review or completed checkout passes the merge and cleanliness checks,
-the position is available again. The old checkout and its Orca status remain.
+the position is available again. The old checkout, status and parent remain
+until manual closeout in the [ticket queue](#github-ticket-queue) workflow.
 
 Use `make coordinator-status` for the last poll time and result. The monitor
 requests macOS notifications for new review or CI problems, paused dispatch

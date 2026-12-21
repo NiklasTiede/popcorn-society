@@ -12,12 +12,12 @@ make test-orchestrator
 python3 -m unittest -v scripts/tests/test_dispatcher_lifecycle.py
 ```
 
-The original suite passed 66 tests. The expanded suite passed 72 tests and
+The original suite passed 66 tests. The expanded suite passed 73 tests and
 the isolated Compose configuration check. The focused six tests ran in under
 one second locally. Injected errors produce expected failed reports in the
 output. Check the final unittest result.
 
-Each case owns a temporary directory. Dispatcher polls enter main again with
+Each of the six lifecycle cases owns a temporary directory. Dispatcher polls enter main again with
 fresh arguments, sharing lock files, pending state, reservations and fixture
 inventory. The verifier writes actual local reports and attempt markers.
 The tests replace the alarm, inventory, Git, GitHub, setup, checks, Orca and
@@ -37,7 +37,13 @@ was tested. Browser evidence belongs to #170.
 | Interrupted review | A pass for 903 interrupted by HEAD drift and a timeout consume two attempts without saving verdicts. The third succeeds and is reusable. A base change cannot reuse it or exceed the budget. |
 | Setup interruption | A new poll pauses. After explicit resume the unfinished checkout still blocks dispatch. Even if hidden from fixture inventory, the duplicate registry claim fails and dispatch pauses again. |
 | Lost receipt | The simulated worker starts once. The pending marker blocks retries. After inspection and resume the next start is 902. |
-| Dirty setup | Before the fix the dispatcher launched despite untracked notes. The regression failed because no exception was raised. The dispatcher now checks the local child against HEAD before claiming and launching. Notes survive and the next poll pauses. |
+| Dirty setup | Before the fix the dispatcher launched despite untracked notes. The regression failed because no exception was raised. The dispatcher now checks the local child with Git status before claiming and launching. Notes survive and the next poll pauses. |
+
+A separate regression uses real Git in a temporary repository without remotes.
+Run `python3 -m unittest discover -s scripts/tests -p test_dispatcher.py -k CheckoutTests`.
+Staged, unstaged and untracked changes block handoff. Restoring the working
+file to HEAD while keeping a different staged version makes `git diff HEAD`
+empty. The shared status check still detects both changes and preserves them.
 
 Across the six cases the reviewer double receives 2 + 3 + 3 calls.
 Each fresh ticket budget permits at most three attempts including failures.

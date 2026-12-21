@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -65,6 +67,7 @@ class DispatchTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         state = Path(tmp.name)
         for mock in [
+            patch.object(d.queue, "checkout_dirty", return_value=False),
             patch.object(d, "STATE", state),
             patch.object(d, "PENDING", state / "pending"),
             patch.object(d, "changed", return_value=[]),
@@ -166,3 +169,48 @@ class DispatchTests(unittest.TestCase):
             dict(review="CHANGES_REQUESTED"),
         ]:
             self.assertTrue(coordinator.attention(dict(slots=[dict(row, **update)])))
+
+
+class CheckoutTests(unittest.TestCase):
+    def test_dirty_index_and_worktree_with_local_git(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.dict(
+            os.environ,
+            {"PATH": os.environ["PATH"], "HOME": str(root), "GIT_CONFIG_NOSYSTEM": "1"},
+            clear=True,
+        ):
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root)
+
+            git("init", "-q", "--template=")
+            file = root / "count"
+            file.write_text("1")
+            git("add", "count")
+            git(
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=test@example.invalid",
+                "commit",
+                "-qm",
+                "baseline",
+            )
+            self.assertFalse(git("remote"))
+            self.assertFalse(d.queue.checkout_dirty(root))
+
+            file.write_text("2")
+            self.assertTrue(d.queue.checkout_dirty(root), "unstaged")
+            git("add", "count")
+            self.assertTrue(d.queue.checkout_dirty(root), "staged")
+
+            # The working file now matches HEAD, but the index still holds 2.
+            file.write_text("1")
+            self.assertFalse(git("diff", "HEAD"))
+            self.assertTrue(d.queue.checkout_dirty(root), "opposing changes")
+            self.assertEqual(git("show", ":count"), b"2")
+            self.assertEqual(file.read_text(), "1")
+            git("add", "count")
+            self.assertFalse(d.queue.checkout_dirty(root))
+            (root / "notes").touch()
+            self.assertTrue(d.queue.checkout_dirty(root), "untracked")
