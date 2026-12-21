@@ -37,7 +37,7 @@ function allowed(request, details) {
   );
 }
 
-async function fixture(route, dir, fault) {
+async function fixture(route, dir, fault, posterStarted) {
   const { origin, pathname } = new URL(route.request().url());
   if (origin === site && pathname.startsWith("/api/")) {
     const { nightcrawler } = require("../frontend/movie-fixtures.ts");
@@ -75,12 +75,28 @@ async function fixture(route, dir, fault) {
         : pathname;
     return route.fulfill({ path: path.join(dir, file) });
   }
+  const jpeg = pathname.endsWith(".jpg");
+  if (fault.startsWith("slow-") && pathname.includes("_size_600x900.")) {
+    // Hold the detail image until the probe sees the visible, still empty element.
+    await posterStarted;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  if (
+    fault === "poster" ||
+    fault === "slow-broken" ||
+    (fault === "slow-jpeg" && !jpeg)
+  ) {
+    return route.fulfill({
+      contentType: jpeg ? "image/jpeg" : "image/webp",
+      body: "corrupt",
+    });
+  }
   return route.fulfill({
-    contentType: "image/svg+xml",
-    body:
-      fault === "poster"
-        ? "corrupt"
-        : '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"/>',
+    path: path.join(
+      __dirname,
+      "../frontend/src/assets/img",
+      jpeg ? "placeholder_detail.jpg" : "auth-cinema-backdrop.webp",
+    ),
   });
 }
 
@@ -115,13 +131,16 @@ async function run(browser, dir, fault) {
     offline: Boolean(dir),
     serviceWorkers: "block",
   });
+  const posterStarted = Promise.withResolvers();
   let details;
   await context.routeWebSocket("**/*", (socket) => socket.close());
   await context.route("**/*", (route) => {
     if (!allowed(route.request(), details) || requests >= 100)
       return route.abort();
     requests++;
-    return dir ? fixture(route, dir, fault) : route.continue();
+    return dir
+      ? fixture(route, dir, fault, posterStarted.promise)
+      : route.continue();
   });
   const page = await context.newPage();
   const links = page
@@ -181,25 +200,35 @@ async function run(browser, dir, fault) {
     if (!token) throw Error();
     const poster = page.getByAltText("Nightcrawler poster", { exact: true });
     await poster.waitFor();
+    const image = await poster.elementHandle();
     const prefix = storage + posters + token + "_size_600x900.";
-    await page.waitForFunction(
-      async ({ image, prefix }) => {
+    const sources = [prefix + "webp", prefix + "jpg"];
+    posterStarted.resolve();
+    // Poll synchronously. A Promise can satisfy the poll before its value is known.
+    const loaded = await page.waitForFunction(
+      ({ image, sources }) => {
         const src = image.currentSrc;
-        if (src && image.complete && !src.startsWith(prefix)) throw Error();
-        if (![prefix + "webp", prefix + "jpg"].includes(src)) return false;
-        try {
-          await image.decode();
-          return (
-            image.currentSrc === src &&
-            image.naturalWidth > 0 &&
-            image.naturalHeight > 0
-          );
-        } catch {
-          return false;
-        }
+        if (!image.isConnected) throw Error();
+        if (!src || !image.complete) return false;
+        if (!sources.includes(src)) throw Error();
+        // A failed WebP may still be replaced by the JPEG fallback.
+        return image.naturalWidth > 0 && image.naturalHeight > 0 && src;
       },
-      { image: await poster.elementHandle(), prefix },
+      { image, sources },
     );
+    const src = await loaded.jsonValue();
+    if (!sources.includes(src)) throw Error();
+    const decoded = await image.evaluate(async (img, expected) => {
+      await img.decode();
+      return (
+        img.isConnected &&
+        img.currentSrc === expected &&
+        img.complete &&
+        img.naturalWidth > 0 &&
+        img.naturalHeight > 0
+      );
+    }, src);
+    if (decoded !== true) throw Error();
   });
 }
 
@@ -220,11 +249,14 @@ async function main() {
         "api",
         "detail",
         "poster",
+        "slow-broken",
+        "slow-valid",
+        "slow-jpeg",
       ].includes(fault)
     )
   ) {
     console.error(
-      "Expected --fixture BUILD_DIR healthy|seed|missing|wrong-id|wrong-imdb|html|api|detail|poster or explicit --live",
+      "Expected --fixture BUILD_DIR healthy|seed|missing|wrong-id|wrong-imdb|html|api|detail|poster|slow-broken|slow-valid|slow-jpeg or explicit --live",
     );
     process.exitCode = 2;
     return;

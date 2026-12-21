@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -19,6 +20,32 @@ STEPS = ["https", "search", "detail", "poster"]
 class PublicJourney(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if (
+            not shutil.which("node")
+            or not (FRONTEND / "node_modules/@playwright/test").is_dir()
+        ):
+            raise unittest.SkipTest("needs Node and Playwright")
+        if not (FRONTEND / "src/client/movies/generator-output/index.ts").is_file():
+            raise unittest.SkipTest("needs generated movie client")
+        # Headless Chromium can use a different executable from chromium.executablePath().
+        probe = subprocess.run(
+            [
+                "node",
+                "-e",
+                """
+              require('@playwright/test').chromium.launch().then(b => b.close())
+                .catch(error => {
+                  if (error.message.includes("Executable doesn't exist")) process.exit(77);
+                  throw error;
+                });
+            """,
+            ],
+            cwd=FRONTEND,
+            timeout=45,
+        )
+        if probe.returncode == 77:
+            raise unittest.SkipTest("needs Playwright Chromium")
+        probe.check_returncode()
         build = tempfile.TemporaryDirectory()
         cls.addClassCleanup(build.cleanup)
         cls.directory = build.name
@@ -51,6 +78,16 @@ class PublicJourney(unittest.TestCase):
             self.assertGreaterEqual(row["ms"], 0)
             self.assertLessEqual(row["requests"], 100)
 
+        return rows
+
+    def test_pending_poster(self):
+        for fixture in ("slow-broken", "slow-valid", "slow-jpeg"):
+            with self.subTest(fixture=fixture):
+                rows = self.check_run(
+                    fixture, "poster" if fixture == "slow-broken" else None
+                )
+                self.assertGreaterEqual(rows[-1]["ms"], 250)
+
     def test_catalog_identity(self):
         # Both catalogs include a same-title decoy ahead of the IMDb match.
         self.check_run("seed")
@@ -81,6 +118,7 @@ class DraftSafety(unittest.TestCase):
             draft,
         )
 
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
     def test_live_requires_explicit_opt_in(self):
         for args in [[], ["--fixture"], ["--live", "unexpected"]]:
             run = subprocess.run([PROBE, *args], capture_output=True, timeout=10)

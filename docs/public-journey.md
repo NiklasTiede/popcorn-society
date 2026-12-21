@@ -14,12 +14,20 @@ python3 -m unittest -v scripts/tests/test_public_journey.py
 actionlint .github/workflows/public-journey.yaml
 ```
 
-Check that the browser test ran. Infrastructure-only discovery skips that test on
-a checkout without Vite. The test builds the actual SPA in a temporary directory
+Check that all five tests ran in a prepared workspace. Infrastructure-only discovery
+skips the browser tests when Node, Vite, the generated client, Playwright or its
+Chromium executable is missing. Other browser launch failures fail the suite.
+The workflow guard runs even without Node. To exercise the missing-browser case
+without changing the installed browsers, point PLAYWRIGHT_BROWSERS_PATH at an
+empty directory for the unittest command.
+
+The test builds the actual SPA in a temporary directory
 with a same-origin API and the public media address. Each invocation uses a fresh,
 offline Chromium context. Routes serve local files and the existing Nightcrawler
 fixture or abort. No DNS override, personal profile, external media or login is needed.
-The sequence starts healthy, then restores a healthy run after each of these faults.
+Delayed fixtures withhold each detail image for 300 ms after the element becomes
+visible. They cover a valid WebP, a broken WebP followed by a valid JPEG, and two
+broken responses. The outage sequence restores a healthy run after each fault.
 
 | Fault | First failed step | Evidence |
 | --- | --- | --- |
@@ -49,8 +57,10 @@ Only poster delivery requires the external legacy host.
    mismatched detail IDs.
 4. **poster** checks the visible image against the returned token under
    https://object-storage.imdb-clone.the-coding-lab.com/imdb-clone/movies/posters/
-   and requires successful decode and positive dimensions. A working JPEG fallback
-   counts as healthy because users still see the poster.
+   and polls synchronously for a complete WebP or JPEG with positive dimensions.
+   It then awaits `decode()` on that same element and rechecks attachment, URL,
+   completion and dimensions. A working JPEG fallback counts as healthy.
+   A pending image at the step deadline and a local placeholder both fail.
 
 One cold journey per run, no probe retries. Block service workers, sockets,
 unrelated API calls and telemetry. Allow at most 100 intercepted requests including
