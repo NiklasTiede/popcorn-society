@@ -37,6 +37,41 @@ describe("frontend feature architecture", () => {
     expect(crossFeatureInternalImports()).toEqual([]);
   });
 
+  test("feature dependencies match the reviewed graph", () => {
+    expect(
+      featureGraph(sourceImports()),
+      "A new edge couples two features. Prefer moving the shared part or passing it in from the page. Update featureDependencies only for a reviewed decision, and delete edges that are gone.",
+    ).toEqual(featureDependencies);
+  });
+
+  test("feature layers depend inwards", () => {
+    expect(
+      sourceImports().filter(pointsOutwards).map(describeImport).sort(),
+      "Allowed direction: pages, components, hooks, then api, model and utils.",
+    ).toEqual([]);
+  });
+
+  test.each([
+    ["catalog/model/movie.ts", "catalog/components/MovieCard.tsx", true],
+    ["catalog/api/movieQueries.ts", "catalog/hooks/useMovie.ts", true],
+    ["home/hooks/useFeed.ts", "home/pages/HomePage.tsx", true],
+    ["home/components/Hero.tsx", "home/pages/HomePage.tsx", true],
+    ["home/components/Hero.tsx", "home/index.ts", true],
+    ["engagement/rating/utils/sort.ts", "engagement/rating/index.ts", true],
+    ["engagement/rating/api/query.ts", "engagement/rating/pages/P.tsx", true],
+    ["home/pages/HomePage.tsx", "home/components/Hero.tsx", false],
+    ["home/components/Hero.tsx", "home/model/feed.ts", false],
+    ["home/components/Hero.tsx", "catalog/index.ts", false],
+  ])("layer rule: %s importing %s", (source, target, outwards) => {
+    expect(
+      pointsOutwards({
+        sourceFile: path.join(featuresRoot, source),
+        specifier: "fixture",
+        targetFile: path.join(featuresRoot, target),
+      }),
+    ).toBe(outwards);
+  });
+
   test("keeps Concierge preview code out of the application and model dependencies inward", () => {
     const conciergeRoot = path.join(featuresRoot, "concierge");
     const violations = sourceFiles(conciergeRoot).flatMap((sourceFile) =>
@@ -138,7 +173,63 @@ const featureDirectoryNames = (): string[] =>
     })
     .sort();
 
-const crossFeatureInternalImports = (): string[] =>
+/** Which features may use the public interface of which other features. */
+const featureDependencies: Record<string, string[]> = {
+  account: ["identity", "media"],
+  catalog: ["engagement", "engagement/comment", "home"],
+  concierge: ["engagement"],
+  engagement: [
+    "engagement/comment",
+    "engagement/rating",
+    "engagement/watchlist",
+  ],
+  "engagement/comment": ["catalog"],
+  "engagement/rating": ["catalog", "engagement/watchlist"],
+  "engagement/watchlist": ["catalog"],
+  home: ["catalog", "engagement"],
+  search: ["catalog"],
+};
+
+const featureGraph = (imports: SourceImport[]): Record<string, string[]> => {
+  const graph = new Map<string, Set<string>>();
+  for (const { sourceFile, targetFile } of imports) {
+    const source = featureName(sourceFile);
+    const target = featureName(targetFile);
+    if (source && target && source !== target) {
+      graph.set(source, (graph.get(source) ?? new Set()).add(target));
+    }
+  }
+  return Object.fromEntries(
+    [...graph].map(([source, targets]) => [source, [...targets].sort()]),
+  );
+};
+
+const layersAbove: Record<string, string[]> = {
+  api: ["hooks", "components", "pages"],
+  model: ["hooks", "components", "pages"],
+  utils: ["hooks", "components", "pages"],
+  hooks: ["components", "pages"],
+  components: ["pages"],
+};
+
+/** Imports of a higher layer, or of the feature's own public interface, form cycles. */
+const pointsOutwards = ({ sourceFile, targetFile }: SourceImport): boolean => {
+  const feature = featureName(sourceFile);
+  if (!feature || feature !== featureName(targetFile)) return false;
+  const area = (file: string) =>
+    path.relative(path.join(featuresRoot, feature), file).split(path.sep)[0];
+  const source = area(sourceFile) ?? "";
+  const target = area(targetFile) ?? "";
+  return (
+    source !== "index.ts" &&
+    (target === "index.ts" || (layersAbove[source] ?? []).includes(target))
+  );
+};
+
+const describeImport = ({ sourceFile, specifier }: SourceImport): string =>
+  `${path.relative(srcRoot, sourceFile)} imports ${specifier}`;
+
+const sourceImports = (): SourceImport[] =>
   sourceFiles(srcRoot)
     .flatMap((sourceFile) =>
       importSpecifiers(sourceFile).map((specifier) => ({
@@ -147,7 +238,10 @@ const crossFeatureInternalImports = (): string[] =>
         targetFile: resolveSourceImport(sourceFile, specifier),
       })),
     )
-    .filter(hasResolvedTarget)
+    .filter(hasResolvedTarget);
+
+const crossFeatureInternalImports = (): string[] =>
+  sourceImports()
     .filter(({ sourceFile, targetFile }) => {
       const sourceFeature = featurePath(sourceFile);
       const targetFeature = featurePath(targetFile);
@@ -157,10 +251,7 @@ const crossFeatureInternalImports = (): string[] =>
       const relativeTarget = path.relative(featuresRoot, targetFile);
       return !relativeTarget.endsWith("index.ts");
     })
-    .map(
-      ({ sourceFile, specifier }) =>
-        `${path.relative(srcRoot, sourceFile)} imports ${specifier}`,
-    )
+    .map(describeImport)
     .sort();
 
 const legacyDomainFolders = (): string[] =>
@@ -379,4 +470,10 @@ const featurePath = (sourceFile: string): string | null => {
     return feature;
   }
   return nestedFeature === undefined ? feature : `${feature}/${nestedFeature}`;
+};
+
+/** Like featurePath, with files directly in engagement/ counted as the engagement feature. */
+const featureName = (sourceFile: string): string | null => {
+  const feature = featurePath(sourceFile);
+  return feature && path.extname(feature) ? path.dirname(feature) : feature;
 };

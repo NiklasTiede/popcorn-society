@@ -1,4 +1,5 @@
 import ast
+import sys
 from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1] / "src" / "popcorn_society_agent"
@@ -31,6 +32,13 @@ def test_concierge_module_does_not_import_framework_or_adapters() -> None:
         imports = imported_modules(path)
         violations = {imported for imported in imports if imported.startswith(forbidden_prefixes)}
         assert not violations, f"{path.relative_to(PACKAGE_ROOT)} imports {sorted(violations)}"
+
+
+def test_concierge_module_uses_only_pydantic_and_the_standard_library() -> None:
+    allowed = sys.stdlib_module_names | {"pydantic", "popcorn_society_agent"}
+    for path in python_modules(PACKAGE_ROOT / "concierge"):
+        roots = {imported.split(".")[0] for imported in imported_modules(path)}
+        assert not roots - allowed, f"{path.relative_to(PACKAGE_ROOT)} imports {roots - allowed}"
 
 
 def test_web_adapter_does_not_import_outbound_adapters() -> None:
