@@ -2,16 +2,16 @@
 
 **Status:** Living delivery roadmap
 
-**Last updated:** 2026-09-09
+**Last updated:** 2026-12-22
 
-**Current focus:** Validate local voice, delegated watchlist and rating journeys; external enrichment remains deferred
+**Shipped since v1.7.0:** Voice, delegated watchlist and rating actions, personal recommendations,
+and TMDB enrichment.
 
 The [2026-09-09 voice and watchlist slice proposal](superpowers/plans/2026-09-09-movie-concierge-voice-slice.md)
 records the original baseline and a shorter R1/R2/R3/R7 path toward microphone-driven discovery,
-navigation and personal watchlist actions. Local voice and grounded film navigation are implemented;
-local session delegation, watchlist read/add/remove and rating set/update/remove with library navigation
-are implemented.
-Public voice rollout remains planned work.
+navigation and personal watchlist actions. Voice, grounded film navigation, session delegation,
+watchlist read/add/remove and rating set/update/remove with library navigation are implemented and
+deployed. Dated implementation notes in the milestones below describe the state when they were written.
 
 The first voice release uses English commands, responses and movie titles, matching the current
 catalog. German dialogue is deferred; even in later German conversations, searches should use
@@ -52,12 +52,16 @@ latency. Fluent text alone is not success.
 
 ## Current Baseline
 
-The production pilot already provides:
+Production already provides:
 
-- a public text Concierge deployed as a separate Python process;
-- four protected Java MCP tools for search, details, similar movies, and Tonight Mode;
+- a public voice-first Concierge deployed as a separate Python process, with text available in the
+  debug view;
+- protected Java MCP tools for search, details, similar movies, and Tonight Mode;
+- delegated tools for a signed-in user's watchlist, ratings, and recommendations, including confirmed
+  watchlist and rating changes;
+- TMDB movie facts and regional watch providers through Java-owned tools;
 - bounded model/tool loops, timeouts, cancellation, usage and cost limits;
-- typed streaming events, grounded movie cards, capability discovery, and safe `open_movie`
+- typed streaming events, grounded movie cards, capability discovery, and validated navigation
   actions;
 - bounded process-local conversation state with deterministic fakes and a versioned eval dataset;
 - metrics, logs, traces, continuous profiles, dashboards, alerts, and cross-runtime trace
@@ -66,11 +70,8 @@ The production pilot already provides:
 
 Intentional limitations remain:
 
-- account state is not delegated to Python, so current tools expose only public read-only domain
-  behavior;
 - conversation and budget state are process local, one replica is used, and restarts clear history;
-- external movie data and unrestricted web research are not part of the grounded knowledge path;
-- voice and personal watchlist tools are implemented locally but have not been rolled out publicly;
+- unrestricted web research is not part of the grounded knowledge path;
 - current evals provide a deterministic baseline but not yet a full production promotion gate with
   traffic-derived quality and latency thresholds.
 

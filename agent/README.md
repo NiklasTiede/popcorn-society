@@ -1,12 +1,13 @@
 # Popcorn Society Movie Concierge
 
-Production read-only pilot for conversational discovery in Popcorn Society. It uses Pydantic AI
-2.42.0 with `gpt-5.6-luna`, calls the Java domain through protected MCP tools, and streams an
-application-owned event contract to React.
+Voice-first conversational discovery for Popcorn Society. The service uses Pydantic AI (exact pin in
+[`pyproject.toml`](pyproject.toml)) with `gpt-5.6-luna` for text and Grok or GPT-Live 1 for voice,
+calls the Java domain through protected MCP tools, and streams an application-owned event contract to
+React.
 
 The accepted product and trust boundaries live in
-[`docs/movie-concierge.md`](../docs/movie-concierge.md). Ordered work toward personal actions,
-external enrichment, durable scale, and voice lives in the
+[`docs/movie-concierge.md`](../docs/movie-concierge.md). Shipped capabilities and the
+ordered remaining work live in the
 [`Movie Concierge long-term roadmap`](../docs/movie-concierge-roadmap.md). This README documents
 only the currently implemented runtime.
 
@@ -197,7 +198,8 @@ events:
 - `status` — bounded user-visible progress, never private reasoning;
 - `text` — incremental answer text;
 - `movie-card` — a Java-tool-grounded movie projection;
-- `ui-action` — a strictly typed `open_movie` action containing only a grounded catalog movie ID;
+- `ui-action` — a strictly typed navigation action such as `open_movie`, `open_watchlist`, or
+  `show_search_results`; movie actions carry only a grounded catalog movie ID;
 - `error` — redacted stable code, safe message, and retryability;
 - `usage` — requests, tool calls, input/cache/output tokens, and estimated USD cost;
 - `completion` — terminal outcome and conversation identifier.
@@ -207,15 +209,17 @@ intentionally cleared on Python restart. Only one turn may run per conversation.
 the downstream run. Model requests are bounded by time, concurrency, request, tool-call, token,
 per-run cost, and process budget limits.
 
-Movie facts are accepted only from four Java-owned tools:
+Movie facts and account data are accepted only from Java-owned tools. The checked-in
+[tool contract](contracts/java-mcp-tools.json) is the complete reference:
 
-- `search_movies`
-- `get_movie_details`
-- `get_similar_movies`
-- `get_tonight_picks`
+- Catalog: `search_movies`, `get_movie_details`, `get_similar_movies`, `get_tonight_picks`
+- TMDB data: `get_movie_enrichment`, `get_movie_watch_providers`
+- Personal reads: `get_my_context`, `get_my_watchlist`, `get_my_ratings`, `get_my_recommendations`
+- Personal changes: `add_movie_to_my_watchlist`, `remove_movie_from_my_watchlist`,
+  `set_my_movie_rating`, `remove_my_movie_rating`
 
-Python never reads PostgreSQL or OpenSearch. Account mutations, web search, long-term memory, and
-voice are outside the current read-only release.
+Personal tools require a signed-in user's short-lived delegation. Python never reads PostgreSQL or
+OpenSearch. Web search and long-term memory are not implemented.
 
 The model runner cannot emit UI actions directly. After a successful run, provider-independent
 policy requires explicit open intent, one uniquely resolved current-run movie, and a matching
@@ -394,7 +398,7 @@ first and then say “Open it”. The provider uses server VAD; no send button i
 microphone waveform and assistant waveform use actual captured/playback levels. Film navigation
 minimizes the panel into a persistent dock. Mute affects input only; Interrupt stops reply playback
 and requests provider cancellation; End stops capture, playback and the WebSocket. Identity
-changes dispose the complete voice owner. The local slice now supports delegated watchlist reads
+changes dispose the complete voice owner. Voice supports delegated watchlist reads
 and explicit additions/removals plus personal rating set/update/removal for signed-in users; see ADR 0004.
 
 On macOS, allow the browser under **System Settings → Privacy & Security → Microphone** as well
@@ -462,8 +466,8 @@ deterministic WebSocket; neither automated layer proves physical microphone qual
 
 ## Local Grok voice compatibility probe
 
-The first voice slice is a local development CLI, not a microphone feature in the deployed app.
-It uses Pydantic AI 2.42.0 with the `xai-realtime` extra and pins
+This probe is a local development CLI, separate from the deployed voice feature.
+It uses the pinned Pydantic AI release with the `xai-realtime` extra and pins
 `grok-voice-think-fast-2.0`. The text runner and its OpenAI configuration remain independent.
 
 Store `XAI_API_KEY` in the repository-root `.secrets/movie-concierge-voice.local.env`.
@@ -524,7 +528,7 @@ See [`AGENTS.md`](AGENTS.md) for Python-specific architecture rules,
 [`long-term roadmap`](../docs/movie-concierge-roadmap.md) for ordered capability work.
 
 
-## Local delegated watchlist (text and voice)
+## Delegated watchlist and ratings (text and voice)
 
 Sign in normally, then ask `Show my watchlist` or `Add Forrest Gump to my watchlist and show it`.
 The existing watchlist page opens after a confirmed result and refreshes its cached data. A receipt
@@ -545,7 +549,6 @@ For example: `Remove Forrest Gump from my watchlist`, `Rate Forrest Gump 8.5 out
 `Change my rating for Forrest Gump to 9`, or `Remove my rating for Forrest Gump`.
 Ratings open `/your-ratings`; both pages refresh after confirmed success. Undo restores the
 previous membership or score. Missing scores, ambiguous titles and unsupported scales require
-a clearer command. Rating/taste reads are not yet available. Read
+a clearer command. Read
 [ADR 0004](../docs/adr/0004-concierge-session-delegation-and-watchlist.md) for authorization,
-conversation isolation, idempotency, retention and threat analysis. This is local implementation,
-not evidence of a public voice rollout.
+conversation isolation, idempotency, retention and threat analysis.

@@ -151,7 +151,7 @@ app at `http://localhost:3000`. See `movie-concierge.md` for the current deliver
 
 ## Fit with the current application
 
-The design uses `frontend/src/theme.ts` directly: Manrope Variable, the dark cinematic surfaces,
+The design uses the shared theme in `frontend/src/theme/` directly: Manrope Variable, the dark cinematic surfaces,
 warm brand gold and the existing informational blue. `ConciergeExperience` already has a fixed
 bottom-right launcher; `ConciergeDrawer` is 440 px wide on desktop and full width below `sm`.
 User messages already use the blue accent. These are the starting points, not a new visual system.
