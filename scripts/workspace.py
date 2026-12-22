@@ -11,6 +11,8 @@ import sys
 import subprocess
 import tempfile
 
+from diagnostics import require_frontend
+
 ROOT = Path.cwd()
 STATE = ROOT / ".dev"
 RUNTIME = STATE / "runtime.json"
@@ -114,10 +116,14 @@ def default_base():
     )
 
 
-def changed(base=None, cwd=ROOT):
-    ancestor = subprocess.check_output(
+def merge_base(base=None, cwd=ROOT):
+    return subprocess.check_output(
         ["git", "merge-base", base or default_base(), "HEAD"], text=True, cwd=cwd
     ).strip()
+
+
+def changed(base=None, cwd=ROOT):
+    ancestor = merge_base(base, cwd)
     paths = set()
     for args in (
         ("diff", "--no-renames", "--name-only", ancestor),
@@ -142,27 +148,38 @@ def verify(command):
         and not p.endswith(".md")
         for p in paths
     )
+    fast = command == "check-fast"
     full = command == "verify-feature"
     for prefix in ("frontend/", "src/", "agent/", "infrastructure/"):
         if not broad and not any(p.startswith(prefix) for p in paths):
             continue
         if prefix == "frontend/":
-            run("yarn", "lint" if full else "lint:fast", cwd="frontend")
-            if command != "check-fast":
+            require_frontend()
+            run("yarn", "lint", cwd="frontend")
+            if fast:
+                run("yarn", "test", "--changed", merge_base(), cwd="frontend")
+            else:
                 run("make", "quality-check")
                 run("yarn", "test", "--maxWorkers=2", cwd="frontend")
             if full:
                 run("yarn", "build", cwd="frontend")
                 run("make", "verify-journey")
         elif prefix == "src/":
-            tasks = ["test", "architectureTest"]
+            tasks = ["spotlessCheck", "test", "architectureTest"]
+            if not fast:
+                tasks.append("jacocoTestCoverageVerification")
             if full or any("db/migration/" in p for p in paths):
                 tasks.append("integrationTest")
-            run("./gradlew", "--max-workers=2", *tasks)
+            # Report formatting and test failures together instead of one per run.
+            run("./gradlew", "--max-workers=2", "--continue", *tasks)
         elif prefix == "agent/":
             run(
                 "make",
-                "verify-agent-lint" if command == "check-fast" else "verify-agent",
+                *(
+                    ("verify-agent-format", "verify-agent-lint", "verify-agent-types")
+                    if fast
+                    else ("verify-agent",)
+                ),
             )
         elif any(p.startswith("infrastructure/") for p in paths):
             run("make", "verify-kubernetes-schema")

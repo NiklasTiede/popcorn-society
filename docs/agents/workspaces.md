@@ -106,10 +106,13 @@ proves the frontend behavior it exercises.
 
 ## Handoff
 
-`make check-fast` selects by deployable. `make check-changed` adds frontend tests and
-the deterministic agent gate. `make verify-feature` includes frontend build, Chrome search
-and backend integration tests for selected deployables. Selection includes untracked
-files and compares to the merge base with origin/HEAD. Override with `BASE=feature/parent`.
+`make check-fast` selects by deployable: lint, types and affected tests for the frontend,
+formatting, unit and architecture tests for the backend, and format, lint and types for the
+agent. `make check-changed` adds all frontend tests and quality ratchets, backend coverage
+thresholds and the deterministic agent gate. `make verify-feature` includes frontend build,
+Chrome search and backend integration tests for selected deployables. Selection includes
+untracked files and compares to the merge base with origin/HEAD. Override with
+`BASE=feature/parent`.
 Run additional checks for changed contracts and infrastructure per verification.md.
 Use `make verify-journey JOURNEY=personal-library` or the default movie-search journey
 for Google Chrome on desktop and emulated mobile. Screenshots and failure traces go to

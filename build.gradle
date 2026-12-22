@@ -180,6 +180,14 @@ tasks.named('compileTestJava') {
 	options.errorprone.disable 'NullAway'
 }
 
+tasks.withType(Test).configureEach {
+	testLogging {
+		// Print the assertion message, not just its location, so a failure is actionable from the console.
+		exceptionFormat = 'full'
+		showStackTraces = false
+	}
+}
+
 tasks.named('test') {
 	description = 'Runs fast backend tests without external infrastructure.'
 	useJUnitPlatform {
