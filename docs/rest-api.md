@@ -56,7 +56,8 @@ GET requests never activate accounts or send password-reset emails.
 
 - `POST /api/v1/auth/email-confirmations` with `{ "token": "..." }`.
 - `POST /api/v1/auth/password-reset-requests` with `{ "email": "..." }`.
-- `POST /api/v1/auth/password-resets` with `{ "token": "...", "newPassword": "..." }`.
+- `POST /api/v1/auth/password-resets` with `{ "token": "...", "newPassword": "..." }`. This also
+  ends all sessions and removes all passkeys of the account.
 
 Email-confirmation links open `/confirm-email?token=...` in the frontend; confirmation
 requires a button click. Password-reset links open `/reset-password?token=...`.

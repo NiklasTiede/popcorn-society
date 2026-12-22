@@ -3,6 +3,7 @@ package app.popcornsociety.identity.web;
 import static org.assertj.core.api.Assertions.*;
 
 import app.popcornsociety.identity.internal.security.SessionConciergeDelegation;
+import app.popcornsociety.identity.internal.security.SessionReferences;
 import app.popcornsociety.shared.security.UserPrincipal;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,8 +22,12 @@ class ConciergeDelegationControllerTest {
   private final app.popcornsociety.account.api.AccountIdentityService accounts =
       org.mockito.Mockito.mock(app.popcornsociety.account.api.AccountIdentityService.class);
 
+  private final SessionReferences references = org.mockito.Mockito.mock(SessionReferences.class);
+
   @org.junit.jupiter.api.BeforeEach
   void activeAccount() {
+    org.mockito.Mockito.when(references.referenceFor(org.mockito.ArgumentMatchers.anyString()))
+        .thenReturn(java.util.Optional.of("session-reference"));
     org.mockito.Mockito.when(accounts.findSessionState(7L))
         .thenReturn(
             java.util.Optional.of(
@@ -33,6 +38,7 @@ class ConciergeDelegationControllerTest {
       new ConciergeDelegationController(
           new SessionConciergeDelegation(
               new MapSessionRepository(new ConcurrentHashMap<>()),
+              references,
               Clock.fixed(now, ZoneOffset.UTC),
               new app.popcornsociety.identity.internal.security.AccountSessionValidator(accounts)));
   private final UserPrincipal user =

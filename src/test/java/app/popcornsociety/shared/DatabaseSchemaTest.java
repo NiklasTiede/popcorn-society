@@ -36,7 +36,8 @@ class DatabaseSchemaTest extends BaseContainers {
             "16:drop unused oauth authorization tables",
             "17:watchlist action receipts",
             "18:personal action receipts",
-            "19:account session security version");
+            "19:account session security version",
+            "20:bind passkeys to accounts");
   }
 
   @Test
@@ -74,6 +75,8 @@ class DatabaseSchemaTest extends BaseContainers {
     assertThat(deleteRules("verification_token")).containsOnly("CASCADE");
     assertThat(deleteRules("local_credential")).containsOnly("CASCADE");
     assertThat(deleteRules("account_identity_provider")).containsOnly("CASCADE");
+    assertThat(deleteRules("user_entities")).containsOnly("CASCADE");
+    assertThat(deleteRules("user_credentials")).containsOnly("CASCADE");
     assertThat(deleteRules("security_audit_event")).containsOnly("SET NULL");
   }
 
@@ -93,6 +96,9 @@ class DatabaseSchemaTest extends BaseContainers {
     assertThat(indexesFor("account_identity_provider"))
         .contains("account_identity_provider_provider_user_unique:provider,provider_user_id")
         .contains("account_identity_provider_account_id_idx:account_id");
+    assertThat(indexesFor("user_entities")).contains("idx_user_entities_name:name");
+    assertThat(indexesFor("user_credentials"))
+        .contains("idx_user_credentials_user_entity_user_id:user_entity_user_id");
     assertThat(indexesFor("security_audit_event"))
         .contains("security_audit_event_occurred_at_idx:occurred_at")
         .contains("security_audit_event_event_type_idx:event_type")

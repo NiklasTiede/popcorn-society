@@ -10,6 +10,8 @@ import app.popcornsociety.identity.api.ConciergeDelegation;
 import app.popcornsociety.support.BaseContainers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -91,6 +93,22 @@ class SessionRevocationIntegrationTest extends BaseContainers {
       mvc.perform(get("/api/v1/auth/me").cookie(cookie)).andExpect(status().isUnauthorized());
   }
 
+  @Test
+  void delegationCannotBeTurnedIntoALoginCookie() throws Exception {
+    var account = account();
+    Cookie cookie = login(account.username());
+    String grant = grant(cookie);
+    assertThat(delegations.verify(grant, "watchlist:read").accountId()).isEqualTo(account.id());
+
+    String claims = decode(grant.split("\\.", -1)[0]);
+    assertThat(claims).doesNotContain(decode(cookie.getValue()));
+    for (String claim : claims.split("\\|", -1)) {
+      String forged = Base64.getEncoder().encodeToString(claim.getBytes(StandardCharsets.UTF_8));
+      mvc.perform(get("/api/v1/auth/me").cookie(new Cookie("POPCORN_SESSION", forged)))
+          .andExpect(status().isUnauthorized());
+    }
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"deleted", "locked", "disabled"})
   void unusableAccountsLoseCookiesAndDelegations(String condition) throws Exception {
@@ -134,6 +152,10 @@ class SessionRevocationIntegrationTest extends BaseContainers {
     Cookie cookie = result.getResponse().getCookie("POPCORN_SESSION");
     assertThat(cookie).isNotNull();
     return cookie;
+  }
+
+  private static String decode(String value) {
+    return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
   }
 
   private String grant(Cookie cookie) throws Exception {

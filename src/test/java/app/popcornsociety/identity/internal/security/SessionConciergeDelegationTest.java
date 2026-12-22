@@ -3,11 +3,16 @@ package app.popcornsociety.identity.internal.security;
 import static org.assertj.core.api.Assertions.*;
 
 import app.popcornsociety.shared.security.UserPrincipal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
@@ -21,8 +26,27 @@ import org.springframework.session.MapSessionRepository;
 class SessionConciergeDelegationTest {
   private final Clock clock = Clock.fixed(Instant.parse("2026-09-09T12:00:00Z"), ZoneOffset.UTC);
   private final MapSessionRepository sessions = new MapSessionRepository(new ConcurrentHashMap<>());
+  private final Map<String, String> sessionIdsByReference = new ConcurrentHashMap<>();
+  private final SessionReferences references = org.mockito.Mockito.mock(SessionReferences.class);
   private final AccountSessionValidator validator =
       org.mockito.Mockito.mock(AccountSessionValidator.class);
+
+  @org.junit.jupiter.api.BeforeEach
+  void storedSessionsHaveAReference() {
+    org.mockito.Mockito.when(references.referenceFor(org.mockito.ArgumentMatchers.anyString()))
+        .thenAnswer(
+            invocation -> {
+              String sessionId = invocation.getArgument(0);
+              String reference =
+                  UUID.nameUUIDFromBytes(sessionId.getBytes(StandardCharsets.UTF_8)).toString();
+              sessionIdsByReference.put(reference, sessionId);
+              return Optional.of(reference);
+            });
+    org.mockito.Mockito.when(references.sessionIdFor(org.mockito.ArgumentMatchers.anyString()))
+        .thenAnswer(
+            invocation ->
+                Optional.ofNullable(sessionIdsByReference.get(invocation.<String>getArgument(0))));
+  }
 
   @org.junit.jupiter.api.BeforeEach
   void activeAccounts() {
@@ -35,7 +59,7 @@ class SessionConciergeDelegationTest {
   }
 
   private final SessionConciergeDelegation service =
-      new SessionConciergeDelegation(sessions, clock, validator);
+      new SessionConciergeDelegation(sessions, references, clock, validator);
 
   @Test
   void verifiesOnlyTheSignedSessionActorAndAllowedScope() {
@@ -54,11 +78,34 @@ class SessionConciergeDelegationTest {
   }
 
   @Test
+  void theReadablePayloadNeverContainsTheSessionId() {
+    var fixture = fixture(7L);
+    String payload =
+        new String(
+            Base64.getUrlDecoder().decode(fixture.token().split("\\.", -1)[0]),
+            StandardCharsets.UTF_8);
+    assertThat(sessionIdsByReference)
+        .containsEntry(payload.split("\\|", -1)[0], fixture.session().getId());
+    assertThat(payload).doesNotContain(fixture.session().getId());
+  }
+
+  @Test
+  void aSessionThatIsNotStoredCannotReceiveADelegation() {
+    org.mockito.Mockito.doReturn(Optional.empty())
+        .when(references)
+        .referenceFor(org.mockito.ArgumentMatchers.anyString());
+    var http = new MockHttpSession();
+    assertThatThrownBy(() -> service.issue(http, user(7L)))
+        .isInstanceOf(AccessDeniedException.class);
+    assertThat(http.getAttribute("CONCIERGE_DELEGATION_KEY")).isNull();
+  }
+
+  @Test
   void logoutAndExpiryRevokeEvenAnOtherwiseValidCredential() {
     var fixture = fixture(7L);
     var later =
         new SessionConciergeDelegation(
-            sessions, Clock.offset(clock, Duration.ofSeconds(301)), validator);
+            sessions, references, Clock.offset(clock, Duration.ofSeconds(301)), validator);
     assertThatThrownBy(() -> later.verify(fixture.token(), "watchlist:read"))
         .isInstanceOf(AccessDeniedException.class);
     sessions.deleteById(fixture.session().getId());
@@ -111,7 +158,7 @@ class SessionConciergeDelegationTest {
     var fixture = fixture(7L);
     var deadline =
         new SessionConciergeDelegation(
-            sessions, Clock.offset(clock, Duration.ofMinutes(5)), validator);
+            sessions, references, Clock.offset(clock, Duration.ofMinutes(5)), validator);
     assertThatThrownBy(() -> deadline.verify(fixture.token(), "watchlist:read"))
         .isInstanceOf(AccessDeniedException.class);
   }
@@ -126,7 +173,7 @@ class SessionConciergeDelegationTest {
       })
   void invalidClaimsAreRejectedBeforeReadingASession(String claims) {
     var repository = org.mockito.Mockito.mock(StoredSessions.class);
-    var verifier = new SessionConciergeDelegation(repository, clock, validator);
+    var verifier = new SessionConciergeDelegation(repository, references, clock, validator);
     var token =
         java.util.Base64.getUrlEncoder()
                 .withoutPadding()
@@ -134,7 +181,7 @@ class SessionConciergeDelegationTest {
             + ".invalid";
     assertThatThrownBy(() -> verifier.verify(token, "watchlist:read"))
         .isInstanceOf(AccessDeniedException.class);
-    org.mockito.Mockito.verifyNoInteractions(repository);
+    org.mockito.Mockito.verifyNoInteractions(repository, references);
   }
 
   @Test
@@ -187,7 +234,7 @@ class SessionConciergeDelegationTest {
     session.setLastAccessedTime(Instant.EPOCH);
     var repository = org.mockito.Mockito.mock(StoredSessions.class);
     org.mockito.Mockito.when(repository.findById(session.getId())).thenReturn(session);
-    var verifier = new SessionConciergeDelegation(repository, clock, validator);
+    var verifier = new SessionConciergeDelegation(repository, references, clock, validator);
     assertThatThrownBy(() -> verifier.verify(fixture.token(), "watchlist:read"))
         .isInstanceOf(AccessDeniedException.class);
   }

@@ -81,6 +81,9 @@ it("checks matching passwords before submitting a reset token", async () => {
       newPassword: password,
     }),
   );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Any passkeys on this account were removed",
+  );
 });
 
 it("keeps confirmation available after a server error", async () => {

@@ -63,6 +63,33 @@ public class PasskeyManagementService {
         Map.of("credentialId", credentialId));
   }
 
+  /**
+   * Removes the WebAuthn user entity as well, so a registration that is still in flight fails on
+   * its foreign key instead of adding a passkey after the revocation.
+   */
+  @Transactional
+  public void revokeAllAfterPasswordReset(Long accountId, String username) {
+    List<String> revokedCredentialIds =
+        jdbcOperations.queryForList(
+            """
+            delete from user_credentials c
+            using user_entities u
+            where c.user_entity_user_id = u.id
+              and u.name = ?
+            returning c.credential_id
+            """,
+            String.class,
+            username);
+    jdbcOperations.update("delete from user_entities where name = ?", username);
+
+    revokedCredentialIds.forEach(
+        credentialId ->
+            auditEvents.recordCredentialEvent(
+                SecurityAuditEventType.PASSKEY_DELETED,
+                accountId,
+                Map.of("credentialId", credentialId, "reason", "password-reset")));
+  }
+
   private PasskeyCredentialResponse toResponse(ResultSet rs) throws SQLException {
     return new PasskeyCredentialResponse(
         rs.getString("credential_id"),

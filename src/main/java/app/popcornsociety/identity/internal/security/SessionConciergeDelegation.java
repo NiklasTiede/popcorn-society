@@ -28,14 +28,17 @@ public class SessionConciergeDelegation implements ConciergeDelegation {
   private static final String SCOPES =
       "watchlist:read,watchlist:add,watchlist:remove,ratings:read,ratings:set,ratings:remove";
   private final SessionRepository<? extends Session> sessions;
+  private final SessionReferences references;
   private final Clock clock;
   private final AccountSessionValidator validator;
 
   public SessionConciergeDelegation(
       SessionRepository<? extends Session> sessions,
+      SessionReferences references,
       @Qualifier("identityClock") Clock clock,
       AccountSessionValidator validator) {
     this.sessions = sessions;
+    this.references = references;
     this.clock = clock;
     this.validator = validator;
   }
@@ -44,6 +47,9 @@ public class SessionConciergeDelegation implements ConciergeDelegation {
     if (session == null || principal == null || !validator.isCurrent(principal)) {
       throw denied();
     }
+    // The payload is readable by every holder, so it names the session by reference, never by ID.
+    String reference =
+        references.referenceFor(session.getId()).orElseThrow(SessionConciergeDelegation::denied);
     String key;
     synchronized (session) {
       key = (String) session.getAttribute(KEY);
@@ -56,7 +62,7 @@ public class SessionConciergeDelegation implements ConciergeDelegation {
     }
     var expires = clock.instant().plusSeconds(300);
     String payload =
-        session.getId()
+        reference
             + "|"
             + principal.getId()
             + "|"
@@ -83,7 +89,7 @@ public class SessionConciergeDelegation implements ConciergeDelegation {
           || !SCOPES.equals(claims[4])
           || !Set.of(SCOPES.split(",")).contains(requiredScope)
           || Long.parseLong(claims[2]) <= clock.instant().getEpochSecond()) throw denied();
-      Session session = sessions.findById(claims[0]);
+      Session session = references.sessionIdFor(claims[0]).map(this::findSession).orElse(null);
       if (session == null || session.isExpired()) throw denied();
       String key = session.getAttribute(KEY);
       if (key == null
@@ -112,6 +118,10 @@ public class SessionConciergeDelegation implements ConciergeDelegation {
     } catch (IllegalArgumentException ex) {
       throw denied();
     }
+  }
+
+  private Session findSession(String sessionId) {
+    return sessions.findById(sessionId);
   }
 
   private static String encode(byte[] bytes) {

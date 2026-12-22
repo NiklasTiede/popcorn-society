@@ -17,6 +17,27 @@ import {
 } from "../api/recoveryMutations";
 import { passwordRules } from "../model/registrationValidation";
 
+const RecoverySuccess = ({ passwordChange }: { passwordChange: boolean }) => (
+  <>
+    <Alert severity="success">
+      {passwordChange
+        ? "Your password has been updated. Any passkeys on this account were removed; you can add them again in your account settings."
+        : "If an account exists, reset instructions will arrive by email."}
+    </Alert>
+    <Button component={Link} to="/login" variant="contained">
+      Back to sign in
+    </Button>
+  </>
+);
+
+const RecoveryError = ({ passwordChange }: { passwordChange: boolean }) => (
+  <Alert severity="error">
+    {passwordChange
+      ? "The password could not be updated. The link may have expired; request a new one."
+      : "We could not send reset instructions. Please try again."}
+  </Alert>
+);
+
 const ResetPasswordPage = () => {
   const [params] = useSearchParams();
   const token = params.get("token");
@@ -65,16 +86,7 @@ const ResetPasswordPage = () => {
             {token ? "Choose a new password" : "Reset password"}
           </Typography>
           {mutation.isSuccess ? (
-            <>
-              <Alert severity="success">
-                {token
-                  ? "Your password has been updated."
-                  : "If an account exists, reset instructions will arrive by email."}
-              </Alert>
-              <Button component={Link} to="/login" variant="contained">
-                Back to sign in
-              </Button>
-            </>
+            <RecoverySuccess passwordChange={Boolean(token)} />
           ) : (
             <>
               <Typography color="text.secondary" variant="body2">
@@ -121,11 +133,7 @@ const ResetPasswordPage = () => {
                 <Alert severity="error">{validationError}</Alert>
               )}
               {mutation.isError && (
-                <Alert severity="error">
-                  {token
-                    ? "The password could not be updated. The link may have expired; request a new one."
-                    : "We could not send reset instructions. Please try again."}
-                </Alert>
+                <RecoveryError passwordChange={Boolean(token)} />
               )}
               <Button
                 type="submit"
