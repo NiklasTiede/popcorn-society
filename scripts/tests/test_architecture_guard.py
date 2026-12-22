@@ -160,11 +160,12 @@ class CheckSelection(unittest.TestCase):
             self.commands("check-fast", "frontend/src/a.ts"),
         )
         self.assertIn(
-            "make verify-agent-lint verify-agent-architecture",
+            "make verify-agent-format verify-agent-lint verify-agent-types"
+            " verify-agent-architecture",
             self.commands("check-fast", "agent/src/a.py"),
         )
         self.assertIn(
-            "./gradlew --max-workers=2 test architectureTest",
+            "./gradlew --max-workers=2 --continue spotlessCheck test architectureTest",
             self.commands("check-fast", "src/main/java/A.java"),
         )
         for test in workspace.ARCHITECTURE_TESTS:
@@ -191,9 +192,14 @@ class CheckSelection(unittest.TestCase):
     def test_migrations_run_all_integration_tests(self):
         path = DB + "V9__a.sql"
         self.assertIn(
-            "./gradlew --max-workers=2 test architectureTest integrationTest",
+            "./gradlew --max-workers=2 --continue spotlessCheck test architectureTest"
+            " jacocoTestCoverageVerification integrationTest",
             self.commands("check-changed", path),
         )
+
+    def test_fast_frontend_checks_run_only_affected_tests(self):
+        selected = workspace.checks("check-fast", ["frontend/src/a.ts"], "abc123")
+        self.assertIn((("yarn", "test", "--changed", "abc123"), "frontend"), selected)
 
     def test_automation_changes_run_the_automation_tests(self):
         self.assertIn(

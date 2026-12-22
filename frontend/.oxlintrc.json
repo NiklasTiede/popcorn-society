@@ -78,8 +78,13 @@
         "no-unused-vars": "error",
         "no-useless-backreference": "error",
         "no-useless-catch": "error",
+        "no-useless-assignment": "error",
         "no-useless-escape": "error",
+        "no-var": "error",
         "no-with": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error",
         "preserve-caught-error": "error",
         "require-yield": "error",
         "use-isnan": "error",
@@ -148,6 +153,26 @@
         "AsyncDisposableStack": "readonly",
         "DisposableStack": "readonly",
         "SuppressedError": "readonly"
+      }
+    },
+    {
+      "files": [
+        "src/shared/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/features/**"
+                ],
+                "message": "Keep shared code independent of features."
+              }
+            ]
+          }
+        ]
       }
     },
     {

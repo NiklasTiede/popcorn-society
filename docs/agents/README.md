@@ -182,8 +182,7 @@ Verification options:
 ```bash
 cd frontend
 yarn test src/theme/theme.test.ts
-yarn lint:fast
-yarn run lint
+yarn lint
 yarn test
 yarn build
 yarn e2e

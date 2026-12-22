@@ -156,8 +156,7 @@ Verification:
 ./gradlew test architectureTest
 ./gradlew integrationTest
 ./gradlew build jacocoTestReport
-cd frontend && yarn lint:fast
-cd frontend && yarn run lint
+cd frontend && yarn lint
 cd frontend && yarn test
 cd frontend && yarn build
 make check-architecture

@@ -11,6 +11,8 @@ import sys
 import subprocess
 import tempfile
 
+from diagnostics import require_frontend
+
 ROOT = Path.cwd()
 STATE = ROOT / ".dev"
 RUNTIME = STATE / "runtime.json"
@@ -114,10 +116,14 @@ def default_base():
     )
 
 
-def changed(base=None, cwd=ROOT):
-    ancestor = subprocess.check_output(
+def merge_base(base=None, cwd=ROOT):
+    return subprocess.check_output(
         ["git", "merge-base", base or default_base(), "HEAD"], text=True, cwd=cwd
     ).strip()
+
+
+def changed(base=None, cwd=ROOT):
+    ancestor = merge_base(base, cwd)
     paths = set()
     for args in (
         ("diff", "--no-renames", "--name-only", ancestor),
@@ -138,7 +144,7 @@ ARCHITECTURE_TESTS = (
 )
 
 
-def checks(command, paths):
+def checks(command, paths, base="HEAD"):
     """Commands with their working directory, cheapest feedback first."""
     fast = command == "check-fast"
     full = command == "verify-feature"
@@ -153,11 +159,12 @@ def checks(command, paths):
 
     selected = [(("python3", "scripts/architecture_guard.py"), ROOT)]
     if broad or touches("frontend/"):
-        selected.append((("yarn", "lint" if full else "lint:fast"), "frontend"))
+        selected.append((("yarn", "lint"), "frontend"))
         if fast:
             selected.append(
                 (("yarn", "vitest", "run", *ARCHITECTURE_TESTS), "frontend")
             )
+            selected.append((("yarn", "test", "--changed", base), "frontend"))
         else:
             selected.append((("make", "quality-check"), ROOT))
             selected.append((("yarn", "test", "--maxWorkers=2"), "frontend"))
@@ -171,7 +178,9 @@ def checks(command, paths):
         "frontend/src/client/popcorn-society-backend.yaml",
     )
     if broad or touches("src/", *contracts):
-        tasks = ["test", "architectureTest"]
+        tasks = ["spotlessCheck", "test", "architectureTest"]
+        if not fast:
+            tasks.append("jacocoTestCoverageVerification")
         if full or touches("src/main/resources/db/migration/"):
             tasks.append("integrationTest")
         elif not fast and any(
@@ -180,10 +189,16 @@ def checks(command, paths):
             for p in paths
         ):
             tasks += ["integrationTest", "--tests", "*OpenApiContractIntegrationTest"]
-        selected.append((("./gradlew", "--max-workers=2", *tasks), ROOT))
+        # Report formatting and test failures together instead of one per run.
+        selected.append((("./gradlew", "--max-workers=2", "--continue", *tasks), ROOT))
     if broad or touches("agent/"):
         if fast:
-            targets = ("verify-agent-lint", "verify-agent-architecture")
+            targets = (
+                "verify-agent-format",
+                "verify-agent-lint",
+                "verify-agent-types",
+                "verify-agent-architecture",
+            )
         else:
             targets = ("verify-agent",)
         selected.append((("make", *targets), ROOT))
@@ -202,7 +217,10 @@ def verify(command):
     if not paths:
         print("Clean worktree relative to base")
         return
-    for args, cwd in checks(command, paths):
+    selected = checks(command, paths, merge_base())
+    if any(cwd == "frontend" for _, cwd in selected):
+        require_frontend()
+    for args, cwd in selected:
         run(*args, cwd=cwd)
 
 

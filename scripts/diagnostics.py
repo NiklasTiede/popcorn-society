@@ -24,6 +24,18 @@ def require(tool):
         )
 
 
+def require_frontend():
+    """Fail with the fix when node_modules is missing or older than yarn.lock."""
+    installed = subprocess.run(
+        ["yarn", "check", "--integrity"], cwd="frontend", capture_output=True
+    )
+    if installed.returncode:
+        raise SystemExit(
+            "Frontend dependencies do not match yarn.lock. "
+            "Run: yarn --cwd frontend install --frozen-lockfile"
+        )
+
+
 def doctor_summary():
     report = json.loads(DOCTOR.read_text())
     if (
@@ -47,6 +59,7 @@ def doctor_summary():
 
 
 def scan():
+    require_frontend()
     STATE.mkdir(exist_ok=True)
     subprocess.run(
         [

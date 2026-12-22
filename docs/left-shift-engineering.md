@@ -89,6 +89,8 @@ Frontend observations from 2026-07-11:
 
 - Adopted: compare the diff to its base for edited migrations, disabled tests, unexplained
   suppressions and growth of large files. See [architecture guardrails](agents/architecture-guardrails.md).
+- Adopted: `make check-changed` includes the formatting and coverage checks that CI enforces, and
+  frontend checks stop with the install command when `node_modules` is older than `yarn.lock`.
 - Provide one fast command for compilation, static analysis, architecture tests, backend fast tests,
   frontend type checking, and frontend fast tests.
 - Provide one full command for integration tests, complete coverage, production builds, and contract

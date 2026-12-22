@@ -18,8 +18,8 @@ lists the full build commands.
 | Concurrent updates or deletion across modules | Check committed state with real collaborating modules and independent transactions | `./gradlew integrationTest --tests '*RatingConsistencyIntegrationTest'` for rating aggregates |
 
 Run the appropriate integration tests explicitly when changing persistence or transaction behavior.
-For ordinary Java changes, `make check-changed` runs the fast tests and architecture rules only.
-It adds the OpenAPI contract test for `api` and `web` types and the whole suite for migrations.
+For ordinary Java changes, `make check-changed` runs formatting, the fast tests, architecture rules
+and coverage thresholds only. It adds the OpenAPI contract test for `api` and `web` types and the whole suite for migrations.
 The full backend build includes the integration suite.
 
 ## Transaction ownership

@@ -43,7 +43,6 @@ POLICY = (
     "docs/agents/backend-architecture.md",
     "frontend/.dependency-cruiser.cjs",
     "frontend/.oxlintrc.json",
-    "frontend/eslint.config.mjs",
     "frontend/quality-baseline.txt",
     "frontend/src/frontendArchitecture.test.ts",
     "scripts/architecture_guard.py",

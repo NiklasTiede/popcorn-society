@@ -66,9 +66,8 @@ Run from `frontend`.
 | --- | --- |
 | Install dependencies | `yarn install --frozen-lockfile` |
 | Frontend ratchets (from repository root) | `make quality-check` |
-| Fast native lint and type feedback | `yarn lint:fast` |
+| Native lint and type feedback | `yarn lint` |
 | Type-check app, tooling, and e2e | `yarn typecheck` |
-| Full Oxlint and ESLint gate | `yarn run lint` |
 | Tests once | `yarn test` |
 | Production build | `yarn build` |
 | Theme token test | `yarn test src/theme/theme.test.ts` |
@@ -77,8 +76,8 @@ Run from `frontend`.
 Notes:
 
 - The frontend is a Vite app on `http://localhost:3000`.
-- `yarn lint:fast` uses native Oxlint and TypeScript 7 for the tight local feedback loop. Run the
-  full `yarn lint` gate before completion while ESLint still covers rules without native parity.
+- `yarn lint` runs type-aware Oxlint with TypeScript 7 and is the only lint gate, locally and in CI.
+  The `eslint` package stays installed only because the Testing Library plugin loads it at runtime.
 - `yarn typecheck` checks browser source, Node-side Vite configuration, and Playwright configuration
   and specs with their respective TypeScript environments.
 - Vitest includes `frontend/src/**/*.{test,spec}.{ts,tsx}`.
