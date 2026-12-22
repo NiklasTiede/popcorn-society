@@ -115,7 +115,6 @@ react no-high-complexity-react-function src/features/engagement/comment/componen
 react no-high-complexity-react-function src/features/engagement/comment/components/MovieCommentsSection.tsx b4b4e5e9a21b8bbabc6812ba7775af06317ecb5a9006084b9bf393fe7c453fb6
 react no-high-complexity-react-function src/features/home/components/FeaturedMovieHero.tsx 7460dd3dcb1cad65fed5032ae4035f9500dd3ca3db9cd990d21ffb18596fc032
 react no-high-complexity-react-function src/features/home/pages/HomePage.tsx 761cea0067d7a3bd664abe08c181804a1acbde69dc046711f1fdf4d154bbd340
-react no-high-complexity-react-function src/features/identity/pages/ResetPasswordPage.tsx 6e6b64efd1de30ce1152fa7eba795d40c372e7c6a04df8c8aebe450a0c7d0235
 react no-pass-data-to-parent src/features/concierge/components/ConciergeDebug.tsx d5a4e28d9a10b9fe810fa3f387a28fec7b3222b7322041e996dd8ce2205a4d61
 react no-pass-data-to-parent src/features/concierge/components/ConciergeExperience.tsx 936400e7eb1873dca15bf89982c7d6b953730b48452eae4eecbb4766eac75381
 react only-export-components src/features/catalog/components/MovieCard.tsx 0af4713b96af8dcf576ec67b8f6424b0358d63dd25aab41baa57a6709092ad61
