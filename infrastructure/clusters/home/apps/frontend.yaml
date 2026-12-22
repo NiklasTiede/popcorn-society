@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: niklastiede/popcorn-society-frontend:v1.7.10@sha256:7c5dbcf3750a3cbc95598d1b786ccbd810c26c9361708fc8793465f154f83789
+          image: niklastiede/popcorn-society-frontend:v1.8.0@sha256:9b2917257f1f1c0204feeca38385b8186a8ed34ec49129dd2478c1e69801bc19
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
