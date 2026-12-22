@@ -11,6 +11,7 @@ import app.popcornsociety.identity.api.RegistrationRequest;
 import app.popcornsociety.identity.api.UserIdentityAvailability;
 import app.popcornsociety.identity.api.events.EmailConfirmationRequested;
 import app.popcornsociety.identity.api.events.PasswordResetRequested;
+import app.popcornsociety.identity.internal.config.IdentityProperties;
 import app.popcornsociety.identity.internal.persistence.VerificationToken;
 import app.popcornsociety.identity.internal.persistence.VerificationTokenRepository;
 import app.popcornsociety.identity.internal.persistence.VerificationTypeEnum;

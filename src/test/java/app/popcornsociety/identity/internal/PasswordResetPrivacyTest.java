@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import app.popcornsociety.account.api.AccountIdentity;
 import app.popcornsociety.account.api.AccountIdentityService;
 import app.popcornsociety.identity.api.events.PasswordResetRequested;
+import app.popcornsociety.identity.internal.config.IdentityProperties;
 import app.popcornsociety.identity.internal.persistence.VerificationToken;
 import app.popcornsociety.identity.internal.persistence.VerificationTokenRepository;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEvents;

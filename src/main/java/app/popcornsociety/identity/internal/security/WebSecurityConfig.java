@@ -1,6 +1,6 @@
 package app.popcornsociety.identity.internal.security;
 
-import app.popcornsociety.identity.internal.IdentityProperties;
+import app.popcornsociety.identity.internal.config.IdentityProperties;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEvents;
 import app.popcornsociety.identity.internal.security.oauth2.AccountLinkingOAuth2UserService;
 import app.popcornsociety.identity.internal.security.oauth2.AccountLinkingOidcUserService;
