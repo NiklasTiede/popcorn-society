@@ -38,6 +38,24 @@ Reload Codex after changing project configuration or moving skills so the instru
 skill catalog are rebuilt. Personal plugin choices and model/reasoning settings remain in user
 configuration.
 
+## Claude Code Setup
+
+Claude Code reads `AGENTS.md` directly but discovers project skills only in `.claude/skills`. That path
+is a symlink to `.agents/skills/`, so both agents share one source. Edit skills under
+`.agents/skills/` only.
+
+`.claude/settings.json` disables user-installed plugins that conflict with or duplicate this setup:
+
+- `superpowers` injects instructions to start its workflows in every session, while the root `AGENTS.md`
+  makes them opt-in.
+- `playwright` duplicates the Playwright CLI described in the
+  [workspace guide](workspaces.md#tool-selection).
+- `frontend-design` competes with `popcorn-frontend-design`.
+- `warp` is a personal terminal integration without a project purpose.
+
+To opt back in on one machine, set the plugin to `true` in the ignored `.claude/settings.local.json`
+and start a new session. Keep Context7 enabled in user configuration and sign in once through `/mcp`.
+
 ## Operating Model
 
 Use this loop for every non-trivial task:
