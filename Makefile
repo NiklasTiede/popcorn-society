@@ -399,6 +399,18 @@ verify-ticket: ## verify a ticket and record commit-specific evidence
 	python3 scripts/verify_ticket.py
 
 
+.PHONY: check-architecture architecture-guard update-mcp-contract
+check-architecture: architecture-guard ## run every architecture rule of all three deployables
+	./gradlew architectureTest
+	cd frontend && yarn vitest run src/frontendArchitecture.test.ts src/app/AppRoutesArchitecture.test.ts
+	$(MAKE) verify-agent-architecture
+
+architecture-guard: ## reject edited migrations, disabled tests, bare suppressions and growing large files
+	python3 scripts/architecture_guard.py
+
+update-mcp-contract: ## accept intended Java MCP tool changes into the contract shared with the agent
+	./gradlew test --tests '*McpProtocolContractTest' -PupdateContracts=true
+
 .PHONY: quality-check quality-prune
 quality-check: ## reject new or stale frontend baseline entries
 	python3 scripts/frontend_quality.py

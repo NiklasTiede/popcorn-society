@@ -7,6 +7,7 @@ This is the auto-loaded fast-start contract. Keep detailed guidance in linked do
 
 - `docs/agents/README.md` - agent workflow, ownership, task templates, review checklist.
 - `docs/agents/verification.md` - verification matrix and feedback loop.
+- `docs/agents/architecture-guardrails.md` - enforced architecture rules and how to react to a failure.
 - `docs/left-shift-engineering.md` - compiler, type, test, and agent-feedback experiments.
 - `docs/development.md` - local setup, env vars, smoke checks, troubleshooting.
 - `docs/design.md` - frontend design system, theme tokens, layout primitives.
@@ -121,6 +122,8 @@ Infrastructure:
 - See `docs/agents/workspaces.md` for Orca, Chrome, CLI tools and the verification lifecycle.
 - In a new worktree run `make workspace-setup` once (automatic with the Orca setup hook).
   Read `make dev-status` for the ports. Use `make dev-preview` for fixture search.
+- A failing architecture rule means the code is in the wrong place. Move the code. Change the rule,
+  a baseline or an exception list only when the user approved that decision, and say so in the summary.
 - Use `make check-fast` while editing and `make check-changed` before handoff.
   On numbered ticket branches commit locally and run `make verify-ticket` as the final gate.
   Use `make isolated-up` and `make isolated-backend` for real ticket data. For browser
@@ -157,6 +160,7 @@ cd frontend && yarn lint:fast
 cd frontend && yarn run lint
 cd frontend && yarn test
 cd frontend && yarn build
+make check-architecture
 make verify-agent
 make verify-observability-charts
 make verify-kubernetes-schema

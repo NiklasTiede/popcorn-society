@@ -1,5 +1,6 @@
 package app.popcornsociety.identity.web;
 
+import app.popcornsociety.identity.api.PasskeyCredentialResponse;
 import app.popcornsociety.identity.internal.security.webauthn.PasskeyManagementService;
 import app.popcornsociety.shared.security.CurrentUser;
 import app.popcornsociety.shared.security.UserPrincipal;

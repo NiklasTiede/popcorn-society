@@ -9,6 +9,7 @@ Related docs:
 
 - `../../agent/AGENTS.md` - Python Movie Concierge architecture and commands.
 - `verification.md` - compact verification matrix.
+- `architecture-guardrails.md` - which rule catches which kind of architectural erosion.
 - `../left-shift-engineering.md` - experiments for earlier, deterministic defect feedback.
 - `../development.md` - local development and troubleshooting.
 - `../design.md` - frontend design system and visual consistency rules.

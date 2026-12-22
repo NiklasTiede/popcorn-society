@@ -1,0 +1,1215 @@
+[ {
+  "name" : "add_movie_to_my_watchlist",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "addedAt" : {
+        "type" : "string"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "created" : {
+        "type" : "boolean"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "operationId" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "addedAt", "contractVersion", "created", "movieId", "operationId" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_movie_details",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : "Get grounded movie details"
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieIds" : {
+        "items" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "type" : "array"
+      }
+    },
+    "required" : [ "movieIds" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "missingMovieIds" : {
+        "items" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "type" : "array"
+      },
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "schemaVersion" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "missingMovieIds", "movies", "schemaVersion" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_movie_enrichment",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : true,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "facts" : {
+        "properties" : {
+          "budgetUsd" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cast" : {
+            "items" : {
+              "properties" : {
+                "character" : {
+                  "type" : "string"
+                },
+                "name" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [ "character", "name" ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "directors" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "productionCompanies" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "productionCountries" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "releaseDate" : {
+            "type" : "string"
+          },
+          "revenueUsd" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spokenLanguages" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tagline" : {
+            "type" : "string"
+          },
+          "writers" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "budgetUsd", "cast", "directors", "productionCompanies", "productionCountries", "releaseDate", "revenueUsd", "spokenLanguages", "tagline", "writers" ],
+        "type" : "object"
+      },
+      "fetchedAt" : {
+        "format" : "date-time",
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "outcome" : {
+        "enum" : [ "AVAILABLE", "DISABLED", "IDENTITY_MISMATCH", "MOVIE_NOT_FOUND", "NOT_FOUND", "RATE_LIMITED", "STALE", "UNAVAILABLE", "UNMAPPED", "UNSUPPORTED_TYPE" ],
+        "type" : "string"
+      },
+      "source" : {
+        "type" : "string"
+      },
+      "sourceUrl" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "contractVersion", "facts", "fetchedAt", "movieId", "outcome", "source", "sourceUrl" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_movie_watch_providers",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : true,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "country" : {
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "country" : {
+        "type" : "string"
+      },
+      "fetchedAt" : {
+        "format" : "date-time",
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "offers" : {
+        "properties" : {
+          "ads" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "buy" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "free" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rent" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "subscription" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "ads", "buy", "free", "rent", "subscription" ],
+        "type" : "object"
+      },
+      "outcome" : {
+        "enum" : [ "AVAILABLE", "DISABLED", "IDENTITY_MISMATCH", "MOVIE_NOT_FOUND", "NOT_FOUND", "NO_OFFERS", "RATE_LIMITED", "UNAVAILABLE", "UNMAPPED", "UNSUPPORTED_TYPE" ],
+        "type" : "string"
+      },
+      "source" : {
+        "type" : "string"
+      },
+      "sourceUrl" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "contractVersion", "country", "fetchedAt", "movieId", "offers", "outcome", "source", "sourceUrl" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_my_context",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "authenticated" : {
+        "type" : "boolean"
+      },
+      "sessionBinding" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "authenticated", "sessionBinding" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_my_ratings",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "order" : {
+        "enum" : [ "HIGHEST", "LOWEST", "RECENT" ],
+        "type" : "string"
+      },
+      "page" : {
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "order", "page" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$defs" : {
+      "Facet" : {
+        "properties" : {
+          "averageUserScore" : {
+            "type" : "number"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "movieCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "averageUserScore", "label", "movieCount" ],
+        "type" : "object"
+      }
+    },
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "averageUserScore" : {
+        "type" : "number"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "favoriteDecades" : {
+        "items" : {
+          "$ref" : "#/$defs/Facet"
+        },
+        "type" : "array"
+      },
+      "favoriteGenres" : {
+        "items" : {
+          "$ref" : "#/$defs/Facet"
+        },
+        "type" : "array"
+      },
+      "last" : {
+        "type" : "boolean"
+      },
+      "page" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "ratings" : {
+        "items" : {
+          "properties" : {
+            "movie" : {
+              "properties" : {
+                "description" : {
+                  "type" : "string"
+                },
+                "explanation" : {
+                  "type" : "string"
+                },
+                "genres" : {
+                  "items" : {
+                    "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                },
+                "imdbRating" : {
+                  "format" : "float",
+                  "type" : "number"
+                },
+                "imdbRatingCount" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "movieId" : {
+                  "format" : "int64",
+                  "type" : "integer"
+                },
+                "originalTitle" : {
+                  "type" : "string"
+                },
+                "posterImageToken" : {
+                  "type" : "string"
+                },
+                "primaryTitle" : {
+                  "type" : "string"
+                },
+                "runtimeMinutes" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "startYear" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : {
+                  "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+                  "type" : "string"
+                }
+              },
+              "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+              "type" : "object"
+            },
+            "ratedAt" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "userScore" : {
+              "type" : "number"
+            }
+          },
+          "required" : [ "movie", "ratedAt", "userScore" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "totalElements" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "averageUserScore", "contractVersion", "favoriteDecades", "favoriteGenres", "last", "page", "ratings", "totalElements" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_my_recommendations",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "limit" : {
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "limit" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "basedOn" : {
+        "items" : {
+          "properties" : {
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "title" : {
+              "type" : "string"
+            },
+            "userScore" : {
+              "type" : "number"
+            }
+          },
+          "required" : [ "movieId", "title", "userScore" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "outcome" : {
+        "enum" : [ "MATCHED", "NO_CANDIDATES", "NO_POSITIVE_RATINGS" ],
+        "type" : "string"
+      },
+      "strategy" : {
+        "type" : "string"
+      },
+      "totalRatings" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "basedOn", "contractVersion", "movies", "outcome", "strategy", "totalRatings" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_my_watchlist",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "page" : {
+        "format" : "int32",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "page" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "last" : {
+        "type" : "boolean"
+      },
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "page" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "totalElements" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "contractVersion", "last", "movies", "page", "totalElements" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_similar_movies",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : "Find similar catalog movies"
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "limit" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "schemaVersion" : {
+        "type" : "string"
+      },
+      "strategy" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "movies", "schemaVersion", "strategy" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "get_tonight_picks",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : "Choose three movies for tonight"
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "era" : {
+        "enum" : [ "CLASSIC", "EIGHTIES", "MODERN", "NINETIES", "TWO_THOUSANDS" ],
+        "type" : "string"
+      },
+      "excludedMovieGenres" : {
+        "items" : {
+          "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "excludedMovieIds" : {
+        "items" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "type" : "array"
+      },
+      "maxRuntimeMinutes" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "mood" : {
+        "enum" : [ "ESCAPIST", "LIGHT", "ROMANTIC", "TENSE", "THOUGHT_PROVOKING" ],
+        "type" : "string"
+      },
+      "movieGenres" : {
+        "items" : {
+          "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "movieType" : {
+        "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+        "type" : "string"
+      },
+      "seed" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "schemaVersion" : {
+        "type" : "string"
+      },
+      "seed" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "movies", "schemaVersion", "seed" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "remove_movie_from_my_watchlist",
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "changed" : {
+        "type" : "boolean"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "kind" : {
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "operationId" : {
+        "type" : "string"
+      },
+      "previousScore" : {
+        "type" : "number"
+      },
+      "score" : {
+        "type" : "number"
+      }
+    },
+    "required" : [ "changed", "contractVersion", "kind", "movieId", "operationId" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "remove_my_movie_rating",
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "movieId" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "changed" : {
+        "type" : "boolean"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "kind" : {
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "operationId" : {
+        "type" : "string"
+      },
+      "previousScore" : {
+        "type" : "number"
+      },
+      "score" : {
+        "type" : "number"
+      }
+    },
+    "required" : [ "changed", "contractVersion", "kind", "movieId", "operationId" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "search_movies",
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : "Search the movie catalog"
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "genres" : {
+        "items" : {
+          "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "limit" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "maxRuntimeMinutes" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "maxStartYear" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "minRuntimeMinutes" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "minStartYear" : {
+        "format" : "int32",
+        "type" : "integer"
+      },
+      "movieType" : {
+        "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+        "type" : "string"
+      },
+      "query" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "query" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "moreAvailable" : {
+        "type" : "boolean"
+      },
+      "movies" : {
+        "items" : {
+          "properties" : {
+            "description" : {
+              "type" : "string"
+            },
+            "explanation" : {
+              "type" : "string"
+            },
+            "genres" : {
+              "items" : {
+                "enum" : [ "ACTION", "ADULT", "ADVENTURE", "ANIMATION", "BIOGRAPHY", "COMEDY", "CRIME", "DOCUMENTARY", "DRAMA", "FAMILY", "FANTASY", "FILM_NOIR", "GAME_SHOW", "HISTORY", "HORROR", "MUSIC", "MUSICAL", "MYSTERY", "NEWS", "REALITY_TV", "ROMANCE", "SCI_FI", "SHORT", "SPORT", "TALK_SHOW", "THRILLER", "WAR", "WESTERN" ],
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "imdbRating" : {
+              "format" : "float",
+              "type" : "number"
+            },
+            "imdbRatingCount" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "movieId" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "originalTitle" : {
+              "type" : "string"
+            },
+            "posterImageToken" : {
+              "type" : "string"
+            },
+            "primaryTitle" : {
+              "type" : "string"
+            },
+            "runtimeMinutes" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "startYear" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : {
+              "enum" : [ "MOVIE", "SHORT", "TV_EPISODE", "TV_MINI_SERIES", "TV_MOVIE", "TV_PILOT", "TV_SERIES", "TV_SHORT", "TV_SPECIAL", "VIDEO", "VIDEO_GAME" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "genres", "movieId", "primaryTitle", "type" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "schemaVersion" : {
+        "type" : "string"
+      },
+      "totalMatches" : {
+        "format" : "int64",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "moreAvailable", "movies", "schemaVersion", "totalMatches" ],
+    "type" : "object"
+  }
+}, {
+  "name" : "set_my_movie_rating",
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false,
+    "title" : ""
+  },
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "score" : {
+        "type" : "number"
+      }
+    },
+    "required" : [ "movieId", "score" ],
+    "type" : "object"
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "changed" : {
+        "type" : "boolean"
+      },
+      "contractVersion" : {
+        "type" : "string"
+      },
+      "kind" : {
+        "type" : "string"
+      },
+      "movieId" : {
+        "format" : "int64",
+        "type" : "integer"
+      },
+      "operationId" : {
+        "type" : "string"
+      },
+      "previousScore" : {
+        "type" : "number"
+      },
+      "score" : {
+        "type" : "number"
+      }
+    },
+    "required" : [ "changed", "contractVersion", "kind", "movieId", "operationId" ],
+    "type" : "object"
+  }
+} ]

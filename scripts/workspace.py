@@ -132,40 +132,78 @@ def changed(base=None, cwd=ROOT):
     return [os.fsdecode(p) for p in paths]
 
 
-def verify(command):
-    paths = changed()
-    if not paths:
-        print("Clean worktree relative to base")
-        return
+ARCHITECTURE_TESTS = (
+    "src/frontendArchitecture.test.ts",
+    "src/app/AppRoutesArchitecture.test.ts",
+)
+
+
+def checks(command, paths):
+    """Commands with their working directory, cheapest feedback first."""
+    fast = command == "check-fast"
+    full = command == "verify-feature"
     broad = any(
         not p.startswith(("frontend/", "src/", "agent/", "docs/", "infrastructure/"))
         and not p.endswith(".md")
         for p in paths
     )
-    full = command == "verify-feature"
-    for prefix in ("frontend/", "src/", "agent/", "infrastructure/"):
-        if not broad and not any(p.startswith(prefix) for p in paths):
-            continue
-        if prefix == "frontend/":
-            run("yarn", "lint" if full else "lint:fast", cwd="frontend")
-            if command != "check-fast":
-                run("make", "quality-check")
-                run("yarn", "test", "--maxWorkers=2", cwd="frontend")
-            if full:
-                run("yarn", "build", cwd="frontend")
-                run("make", "verify-journey")
-        elif prefix == "src/":
-            tasks = ["test", "architectureTest"]
-            if full or any("db/migration/" in p for p in paths):
-                tasks.append("integrationTest")
-            run("./gradlew", "--max-workers=2", *tasks)
-        elif prefix == "agent/":
-            run(
-                "make",
-                "verify-agent-lint" if command == "check-fast" else "verify-agent",
+
+    def touches(*prefixes):
+        return any(p.startswith(prefixes) for p in paths)
+
+    selected = [(("python3", "scripts/architecture_guard.py"), ROOT)]
+    if broad or touches("frontend/"):
+        selected.append((("yarn", "lint" if full else "lint:fast"), "frontend"))
+        if fast:
+            selected.append(
+                (("yarn", "vitest", "run", *ARCHITECTURE_TESTS), "frontend")
             )
-        elif any(p.startswith("infrastructure/") for p in paths):
-            run("make", "verify-kubernetes-schema")
+        else:
+            selected.append((("make", "quality-check"), ROOT))
+            selected.append((("yarn", "test", "--maxWorkers=2"), "frontend"))
+        if full:
+            selected.append((("yarn", "build"), "frontend"))
+            selected.append((("make", "verify-journey"), ROOT))
+    # The Java suites also verify the ownership guide and both contract files.
+    contracts = (
+        "agent/contracts/",
+        "docs/agents/backend-architecture.md",
+        "frontend/src/client/popcorn-society-backend.yaml",
+    )
+    if broad or touches("src/", *contracts):
+        tasks = ["test", "architectureTest"]
+        if full or touches("src/main/resources/db/migration/"):
+            tasks.append("integrationTest")
+        elif not fast and any(
+            p == contracts[2]
+            or (p.startswith("src/main/java/") and ("/web/" in p or "/api/" in p))
+            for p in paths
+        ):
+            tasks += ["integrationTest", "--tests", "*OpenApiContractIntegrationTest"]
+        selected.append((("./gradlew", "--max-workers=2", *tasks), ROOT))
+    if broad or touches("agent/"):
+        if fast:
+            targets = ("verify-agent-lint", "verify-agent-architecture")
+        else:
+            targets = ("verify-agent",)
+        selected.append((("make", *targets), ROOT))
+    if touches("infrastructure/"):
+        selected.append((("make", "verify-kubernetes-schema"), ROOT))
+    if not fast and any(
+        p.startswith(("scripts/", "compose.", ".github/")) or p == "Makefile"
+        for p in paths
+    ):
+        selected.append((("make", "test-orchestrator"), ROOT))
+    return selected
+
+
+def verify(command):
+    paths = changed()
+    if not paths:
+        print("Clean worktree relative to base")
+        return
+    for args, cwd in checks(command, paths):
+        run(*args, cwd=cwd)
 
 
 def orca(*args):

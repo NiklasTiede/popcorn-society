@@ -1,8 +1,8 @@
 package app.popcornsociety.identity.internal.security.webauthn;
 
+import app.popcornsociety.identity.api.PasskeyCredentialResponse;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEventType;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEvents;
-import app.popcornsociety.identity.web.PasskeyCredentialResponse;
 import app.popcornsociety.shared.security.UserPrincipal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

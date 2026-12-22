@@ -1,4 +1,4 @@
-package app.popcornsociety.identity.web;
+package app.popcornsociety.identity.api;
 
 import java.time.Instant;
 

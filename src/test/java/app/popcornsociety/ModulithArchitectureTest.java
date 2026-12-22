@@ -41,6 +41,19 @@ class ModulithArchitectureTest {
           new WebAccess(PasskeyManagementController.class, PasskeyManagementService.class),
           new WebAccess(FileStorageController.class, MediaService.class),
           new WebAccess(FrontendTelemetryController.class, FrontendTelemetryMetrics.class));
+  // Existing tangles inside a module. Shrink this set; do not extend it to silence a new cycle.
+  private static final Set<Set<String>> KNOWN_PACKAGE_CYCLES =
+      Set.of(
+          Set.of(
+              ROOT + ".catalog.internal.search.index",
+              ROOT + ".catalog.internal.search.projection"),
+          Set.of(
+              ROOT + ".identity.internal.security.audit",
+              ROOT + ".identity.internal.security.ratelimit"),
+          Set.of(
+              ROOT + ".identity.internal.security",
+              ROOT + ".identity.internal.security.oauth2",
+              ROOT + ".identity.internal.security.webauthn"));
   private static final Set<String> EXPECTED_MODULES =
       Set.of(
           "account",
@@ -77,6 +90,13 @@ class ModulithArchitectureTest {
     return new BackendArchitectureRules(ROOT, LOCAL_WEB_ACCESS)
         .all().stream()
             .map(rule -> DynamicTest.dynamicTest(rule.getDescription(), () -> rule.check(CLASSES)));
+  }
+
+  @Test
+  void modulesGainNoPackageCycles() {
+    assertThat(new BackendArchitectureRules(ROOT, LOCAL_WEB_ACCESS).packageCycles(CLASSES))
+        .as("Break a new cycle. Remove a resolved one from KNOWN_PACKAGE_CYCLES")
+        .isEqualTo(KNOWN_PACKAGE_CYCLES);
   }
 
   @Test
