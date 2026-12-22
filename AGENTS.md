@@ -71,7 +71,9 @@ convention with the `branch-name` job.
 - `scripts/cluster-access` - private SSH-backed production service tunnels and safe credential
   clipboard helpers.
 - `.agents/skills/` - checked-in, project-specific skills and their supporting references.
-- `.codex/config.toml` - shared Codex project settings; keep credentials and personal settings out.
+- `.claude/skills` - symlink to `.agents/skills/` for Claude Code; edit the skills at their source.
+- `.claude/settings.json`, `.codex/config.toml` - shared Claude Code and Codex project settings; keep
+  credentials and personal settings out.
 - `docs/agents/` - detailed agent workflow and verification guidance.
 - `docs/assets/` - README/docs images.
 

@@ -89,6 +89,9 @@ yarn-error.log*
 /data/.ipynb_checkpoints/**
 
 # agentic configs
+.claude/*
+!.claude/settings.json
+!.claude/skills
 .codex/*
 !.codex/config.toml
 .agents/*
