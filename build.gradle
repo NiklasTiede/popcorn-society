@@ -180,9 +180,23 @@ tasks.named('compileTestJava') {
 	options.errorprone.disable 'NullAway'
 }
 
+// Tests compare the application to these files. The Test tasks are cacheable, so an undeclared
+// file would keep returning an earlier pass after it changed.
+def repositoryContracts = files(
+	'agent/contracts/java-mcp-tools.json',
+	'docs/agents/backend-architecture.md',
+	'frontend/src/client/popcorn-society-backend.yaml'
+)
+def updateContracts = providers.gradleProperty('updateContracts').getOrElse('false')
+
 tasks.withType(Test).configureEach {
+	inputs.files(repositoryContracts)
+		.withPropertyName('repositoryContracts')
+		.withPathSensitivity(PathSensitivity.RELATIVE)
+	systemProperty 'popcorn-society.contracts.update', updateContracts
+	// Name the violated rule and its location on the console instead of only the failing line.
 	testLogging {
-		// Print the assertion message, not just its location, so a failure is actionable from the console.
+		events 'failed'
 		exceptionFormat = 'full'
 		showStackTraces = false
 	}

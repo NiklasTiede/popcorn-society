@@ -7,6 +7,17 @@ agent workflow and review templates.
 Prefer the narrowest command that proves the current change, then run the broader check before
 reporting completion.
 
+## Architecture Checks
+
+| Task | Command |
+| --- | --- |
+| Every architecture rule of all three deployables, without Docker | `make check-architecture` |
+| Only the rules that compare the diff to its base | `make architecture-guard` |
+| Accept an intended change of the Java MCP tools | `make update-mcp-contract`, then `make verify-agent` |
+
+`make check-fast` selects the relevant rules after an edit. Read
+[architecture guardrails](architecture-guardrails.md) before changing a rule or an exception.
+
 ## Backend Checks
 
 Run from the repository root. For transaction changes, controller dependencies or SQL, use the
@@ -32,6 +43,8 @@ Notes:
 - `architectureTest` runs Spring Modulith verification, compiled dependency/annotation rules and
   deliberately invalid fixtures. It needs no external infrastructure. Both `check`/`build` and CI
   require it; CI includes it in the same Gradle invocation as the full backend build.
+- Test tasks are cached. Declare a file that a test reads outside `src/` under
+  `repositoryContracts` in `build.gradle`, otherwise an earlier pass survives a change to it.
 - `integrationTest` selects the `integration` tag and uses Testcontainers where PostgreSQL,
   OpenSearch, or RustFS are needed.
 - `@ApplicationModuleTest` tests for Engagement and Notification run in STANDALONE mode through
@@ -96,6 +109,8 @@ Notes:
 - `verify-agent` runs formatting, linting, typing, architecture, and tests in fast-failure order.
 - Run the image checks when the Dockerfile, dependency graph, startup, settings, health, or runtime
   packaging changes.
+- `agent/contracts/java-mcp-tools.json` connects both sides of the MCP Seam. The Java suite keeps it
+  equal to the published tools. The agent suite compares its strict result models to it.
 - A cross-deployable MCP or SSE contract change requires targeted tests on both sides of that Seam
   and each affected deployable's complete gate.
 

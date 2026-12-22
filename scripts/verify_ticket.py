@@ -91,11 +91,6 @@ def plan(files, paths, journey):
                 ("build", ["yarn", "--cwd", "frontend", "build"]),
             ]
         )
-    if any(
-        f.startswith(("scripts/", "compose.", ".github/")) or f == "Makefile"
-        for f in files
-    ):
-        checks.append(("automation", ["make", "test-orchestrator"]))
     if api:
         checks.append(("api", ["make", "check-api"]))
     if journey:

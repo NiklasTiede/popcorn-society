@@ -63,6 +63,9 @@ Frontend observations from 2026-07-11:
 | Candidate | Parallelize only the fast backend lane | Use measured Gradle forks without duplicating containers or Spring context caches. |
 | Adopted | Enable dependency locking and verification | Pin every resolved backend dependency and reject artifacts whose SHA-256 checksum is not reviewed metadata. |
 | Candidate | Replace source-text architecture checks where practical | Verify module dependencies and seams semantically rather than through formatting-sensitive scans. |
+| Adopted | Declare contract files as Gradle test inputs | A drifted OpenAPI file reported `UP-TO-DATE` and passed, because the cached test never saw the change. |
+| Adopted | Check table ownership in compiled SQL | Find access to another module's table without a database; the restricted-role test covers only its own scenarios. |
+| Adopted | Print full assertion messages for failed tests | Name the violated rule on the console instead of only the failing line. |
 
 ## Frontend Opportunities
 
@@ -71,24 +74,23 @@ Frontend observations from 2026-07-11:
 | Adopted | Enable `noUncheckedIndexedAccess` | Detect possibly missing array and indexed values; the adoption trial found eleven issues. |
 | Adopted | Enable `exactOptionalPropertyTypes` | Distinguish omitted properties from explicit `undefined`; a local generator template keeps generated configuration compatible. |
 | Adopted | Type-check Vite, Playwright, and end-to-end files | Bring TypeScript outside `src` into the normal build gate; the adoption trial found three issues. |
-| Adopted | Enable type-aware TypeScript lint rules | Catch floating promises, unsafe values, misused promises, and non-exhaustive handling; the curated adoption trial found 39 actionable issues. |
+| Adopted | Enable type-aware typescript-eslint rules | Catch floating promises, unsafe values, misused promises, and non-exhaustive handling; the curated adoption trial found 39 actionable issues. |
 | Adopted | Parse high-risk trust seams with runtime schemas | Validate authenticated session responses and login navigation state before use; expand only where boundary risk justifies a schema. |
 | Adopted | Strengthen OpenAPI required and nullable contracts incrementally | Generate useful transport types by documenting guaranteed response fields; the first contract covers authenticated sessions. |
 | Candidate | Adapt transport types into feature-owned domain types | Normalize wire arrays/sets and establish required fields at one seam. |
 | Adopted incrementally | Use discriminated unions for application state | Make impossible authentication, upload, and mutation states unrepresentable. |
-| Candidate | Split Node and jsdom Vitest projects | Avoid browser-environment startup for pure logic tests. |
+| Declined | Split Node and jsdom Vitest projects | On 2026-12-22 the environment took 5 percent of a 24-second run with the `vmThreads` pool; a second project would not pay for itself. |
+| Adopted | Review feature-to-feature dependencies as an explicit graph | A new edge between features fails in two seconds, before it becomes a runtime cycle. |
 | Adopted | Fail on unexpected console warnings and errors | Prevent React warnings and observability noise from hiding real failures. |
 | Candidate | Benchmark the Vitest thread pool repeatedly | Adopt it only if the median improvement is stable and tests remain isolated. |
 | Adopted | Add lint, Vitest, and generated-client drift gates to CI | Ensure CI exercises the same frontend verification expected locally. |
-| Adopted | Replace the ESLint pass with Oxlint | Run one type-aware lint gate in about 4 seconds instead of about 30. |
 
 ## Repository And Agent Harness Opportunities
 
-Adopted: Gradle prints full assertion messages, so a failing backend test is actionable without
-opening the XML or HTML report. `make check-changed` includes the formatting and coverage checks
-that CI enforces, and frontend checks stop with the install command when `node_modules` is older
-than `yarn.lock`.
-
+- Adopted: compare the diff to its base for edited migrations, disabled tests, unexplained
+  suppressions and growth of large files. See [architecture guardrails](agents/architecture-guardrails.md).
+- Adopted: `make check-changed` includes the formatting and coverage checks that CI enforces, and
+  frontend checks stop with the install command when `node_modules` is older than `yarn.lock`.
 - Provide one fast command for compilation, static analysis, architecture tests, backend fast tests,
   frontend type checking, and frontend fast tests.
 - Provide one full command for integration tests, complete coverage, production builds, and contract
@@ -356,10 +358,10 @@ exercise.
 
 ## Frontend Type-Aware Lint Policy
 
-Oxlint applies the rules of typescript-eslint's `recommendedTypeCheckedOnly` preset through
-`frontend/.oxlintrc.json` and type-checks with TypeScript 7. It also enables exhaustive switch
-checking. This makes promise lifecycle mistakes, unsafe `any` flow, invalid typed operations, and
-incomplete discriminated-union switches fail during linting.
+ESLint applies typescript-eslint's `recommendedTypeCheckedOnly` rules using the same three explicit
+TypeScript projects as the compiler. It also enables exhaustive switch checking. This makes promise
+lifecycle mistakes, unsafe `any` flow, invalid typed operations, and incomplete discriminated-union
+switches fail during linting.
 
 The adoption trial initially reported 56 findings. Low-signal rules for unnecessary assertions and
 intentionally async functions without `await` are disabled, as are test-only checks that conflict
@@ -370,12 +372,6 @@ boundary, a corrected action-icon union, and profile-crop failure handling.
 Use `void` only when deliberately discarding a promise whose rejection is already handled or whose
 API owns error reporting. Await work that affects mutation lifecycle or cache consistency, and add an
 explicit rejection path for operations that can fail independently.
-
-ESLint was removed on 2026-12-22 after comparing its resolved configuration with Oxlint. Six active
-rules had no Oxlint entry. Five were added and reported nothing new; `no-octal` has no Oxlint
-counterpart, and octal literals are already TypeScript errors. The shared-to-feature import
-restriction moved to an Oxlint override. `eslint` itself remains a development dependency because
-`eslint-plugin-testing-library` requires it at runtime.
 
 ## Frontend Runtime Validation Policy
 
@@ -452,7 +448,7 @@ or demonstrated invalid combinations.
 
 ## Frontend CI And Contract-Drift Policy
 
-The frontend CI job generates the API client from the checked-in OpenAPI document, then runs Oxlint,
+The frontend CI job generates the API client from the checked-in OpenAPI document, then runs ESLint,
 Vitest, and the typechecked production build as separate fail-fast steps. Keep these commands aligned
 with the local verification interface; a small workflow test protects their presence and ordering.
 Client generation must precede checks because generated output is intentionally ignored rather than

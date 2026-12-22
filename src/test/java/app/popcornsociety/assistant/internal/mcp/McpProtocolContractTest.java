@@ -22,6 +22,7 @@ import app.popcornsociety.recommendation.api.TonightPick;
 import app.popcornsociety.shared.api.PagedResponse;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -357,6 +358,25 @@ class McpProtocolContractTest {
         .andExpect(jsonPath("$.result.structuredContent.kind").value("rating_set"));
     org.mockito.Mockito.verify(personalRatings)
         .rate(7L, 42L, new java.math.BigDecimal("8.5"), operation);
+  }
+
+  @Test
+  void publishedToolSchemasMatchTheContractTheAgentIsTestedAgainst() throws Exception {
+    String response =
+        mockMvc
+            .perform(authenticatedMcpRequest(toolsListRequest()))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String published = McpToolContract.fromToolsList(response);
+
+    if (Boolean.getBoolean("popcorn-society.contracts.update")) {
+      Files.writeString(McpToolContract.FILE, published);
+    }
+    assertThat(published)
+        .as("Java MCP tools changed. Run make update-mcp-contract, then make verify-agent")
+        .isEqualTo(Files.readString(McpToolContract.FILE));
   }
 
   private static String toolsListRequest() {

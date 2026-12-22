@@ -3,12 +3,19 @@ package app.popcornsociety.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiPredicate;
 import org.springframework.context.event.EventListener;
 import org.springframework.modulith.NamedInterface;
@@ -112,13 +119,44 @@ public final class BackendArchitectureRules {
                     || allowedWebAccess.stream().noneMatch(edge -> edge.matches(source, target))));
   }
 
+  public ArchRule internalIndependence() {
+    return dependencies(
+        "keep implementations independent of web adapters",
+        (source, target) -> internal(source) && web(target));
+  }
+
+  /** A type outside every layer would also escape the rules that select types by layer. */
+  public ArchRule layerPlacement() {
+    return classesInRoot()
+        .should(
+            new ArchCondition<>("place module types in api, web or internal") {
+              @Override
+              public void check(JavaClass type, ConditionEvents events) {
+                boolean moduleDeclaration =
+                    type.getPackageName().equals(root + "." + module(type))
+                        && type.getSimpleName().equals("package-info");
+                boolean sharedInterface =
+                    module(type).equals("shared")
+                        && type.getPackage().isAnnotatedWith(NamedInterface.class);
+                reject(
+                    events,
+                    type,
+                    !module(type).isEmpty()
+                        && !moduleDeclaration
+                        && !sharedInterface
+                        && !(api(type) || web(type) || internal(type)),
+                    "Module type must reside in api, web or internal: " + type.getName());
+              }
+            });
+  }
+
   public ArchRule transactionBoundaries() {
     return dependencies(
         "keep declarative and programmatic transaction control inside module implementations",
         (source, target) -> !internal(source) && controlsTransactions(target));
   }
 
-  private static boolean controlsTransactions(JavaClass target) {
+  static boolean controlsTransactions(JavaClass target) {
     if (target.isAnnotation()) {
       return target.isEquivalentTo(Transactional.class)
           || target.isEquivalentTo(jakarta.transaction.Transactional.class)
@@ -234,6 +272,8 @@ public final class BackendArchitectureRules {
         webPersistence(),
         controllerPlacement(),
         webContracts(),
+        internalIndependence(),
+        layerPlacement(),
         transactionBoundaries(),
         sharedIndependence(),
         identityNotificationSeparation(),
@@ -241,6 +281,54 @@ public final class BackendArchitectureRules {
         internalExports(),
         durableListeners(),
         domainNames());
+  }
+
+  /**
+   * Packages of one module that depend on each other, directly or through other packages. Modulith
+   * only reports cycles between modules.
+   */
+  public Set<Set<String>> packageCycles(JavaClasses classes) {
+    Map<String, Set<String>> edges = new TreeMap<>();
+    for (JavaClass source : classes) {
+      for (var dependency : source.getDirectDependenciesFromSelf()) {
+        JavaClass target = dependency.getTargetClass();
+        if (!module(source).isEmpty()
+            && module(source).equals(module(target))
+            && !source.getPackageName().equals(target.getPackageName())) {
+          edges
+              .computeIfAbsent(source.getPackageName(), name -> new TreeSet<>())
+              .add(target.getPackageName());
+        }
+      }
+    }
+    Map<String, Set<String>> reachable = new TreeMap<>();
+    edges.keySet().forEach(name -> reachable.put(name, reachableFrom(name, edges)));
+    Set<Set<String>> cycles = new HashSet<>();
+    reachable.forEach(
+        (name, targets) -> {
+          if (targets.contains(name)) {
+            Set<String> cycle = new TreeSet<>();
+            for (String target : targets) {
+              if (reachable.getOrDefault(target, Set.of()).contains(name)) {
+                cycle.add(target);
+              }
+            }
+            cycles.add(cycle);
+          }
+        });
+    return cycles;
+  }
+
+  private static Set<String> reachableFrom(String start, Map<String, Set<String>> edges) {
+    Set<String> visited = new TreeSet<>();
+    Deque<String> pending = new ArrayDeque<>(edges.getOrDefault(start, Set.of()));
+    while (!pending.isEmpty()) {
+      String next = pending.pop();
+      if (visited.add(next)) {
+        pending.addAll(edges.getOrDefault(next, Set.of()));
+      }
+    }
+    return visited;
   }
 
   private ArchRule dependencies(String description, BiPredicate<JavaClass, JavaClass> forbidden) {
@@ -264,7 +352,7 @@ public final class BackendArchitectureRules {
     return classes().that().resideInAPackage(root + "..");
   }
 
-  private String module(JavaClass type) {
+  String module(JavaClass type) {
     String prefix = root + ".";
     if (!type.getPackageName().startsWith(prefix)) {
       return "";

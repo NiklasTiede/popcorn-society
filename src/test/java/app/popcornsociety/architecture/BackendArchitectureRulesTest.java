@@ -59,6 +59,10 @@ class BackendArchitectureRulesTest {
         Arguments.of(RULES.controllerPlacement(), MisplacedController.class),
         Arguments.of(RULES.webContracts(), InternalController.class),
         Arguments.of(
+            RULES.internalIndependence(), architecturefixtures.account.internal.WebCoupled.class),
+        Arguments.of(
+            RULES.layerPlacement(), architecturefixtures.catalog.service.StrayService.class),
+        Arguments.of(
             RULES.transactionBoundaries(),
             architecturefixtures.account.web.TransactionalController.class),
         Arguments.of(
@@ -105,6 +109,15 @@ class BackendArchitectureRulesTest {
             new WebAccess(ApiOnlyController.class, CompliantAdapter.class));
     var rule = new BackendArchitectureRules(ROOT, unrelated).webContracts();
     assertThat(rule.evaluate(classes).hasViolation()).isTrue();
+  }
+
+  @Test
+  void reportsMutuallyDependentPackagesOfOneModule() {
+    var ledger = architecturefixtures.account.internal.ledger.Ledger.class;
+    var report = architecturefixtures.account.internal.report.Report.class;
+    assertThat(RULES.packageCycles(new ClassFileImporter().importClasses(ledger, report)))
+        .containsExactly(Set.of(ledger.getPackageName(), report.getPackageName()));
+    assertThat(RULES.packageCycles(new ClassFileImporter().importClasses(ledger))).isEmpty();
   }
 
   @Test

@@ -1,8 +1,9 @@
 # Backend boundaries and how to test them
 
 Follow [ADR 0002](../adr/0002-backend-consistency-and-module-contracts.md) when a change crosses
-module boundaries. This inventory covers application code through Flyway V19. Update the affected
-row when moving a responsibility. The [verification matrix](verification.md#backend-checks)
+module boundaries. `BackendOwnershipGuideTest` compares the transaction, controller and
+SQL tables below to the bytecode and the migrations, so update the affected row in the same change.
+The [verification matrix](verification.md#backend-checks)
 lists the full build commands.
 
 ## Choose the test by the failure it should catch
@@ -12,12 +13,13 @@ lists the full build commands.
 | Domain decision or calculation | A behavior test with the failing input and a neighboring valid case | `./gradlew test` |
 | Dependency, annotation or exported contract | A compiled violation and a valid example in `BackendArchitectureRulesTest`. Run the same rule on production classes in `ModulithArchitectureTest` | `./gradlew architectureTest` |
 | Transaction, lock or cross-module call | Exercise the Spring bean through its proxy. Test failure and rollback without wrapping the test in another transaction | `./gradlew integrationTest --tests '*EngagementModuleIntegrationTest'` for personal actions |
-| New query or table | Exercise the real query under the table owner's restricted test role. Include a denied foreign-table control | `./gradlew integrationTest --tests '*EngagementSqlOwnershipIntegrationTest'` for ratings and watchlists |
+| New table or SQL on another table | Name the owner under [SQL ownership](#sql-ownership). The scan of compiled SQL needs no database | `./gradlew architectureTest` |
+| New query on a sensitive path | Exercise the real query under the table owner's restricted test role. Include a denied foreign-table control | `./gradlew integrationTest --tests '*EngagementSqlOwnershipIntegrationTest'` for ratings and watchlists |
 | Concurrent updates or deletion across modules | Check committed state with real collaborating modules and independent transactions | `./gradlew integrationTest --tests '*RatingConsistencyIntegrationTest'` for rating aggregates |
 
 Run the appropriate integration tests explicitly when changing persistence or transaction behavior.
 For ordinary Java changes, `make check-changed` runs formatting, the fast tests, architecture rules
-and coverage thresholds only.
+and coverage thresholds only. It adds the OpenAPI contract test for `api` and `web` types and the whole suite for migrations.
 The full backend build includes the integration suite.
 
 ## Transaction ownership
@@ -73,6 +75,7 @@ module. Existing repository, persistence, external storage and Modulith checks s
 | `FrontendTelemetryController` | `FrontendTelemetryMetrics` | The telemetry endpoint records local technical metrics |
 
 `ModulithArchitectureTest.LOCAL_WEB_ACCESS` lists those six exact source and target pairs.
+Implementations never depend on `web`, and every module type belongs in `api`, `web` or `internal`.
 Retire a pair when its dependency disappears. A new exception requires an explicit local pair
 and rationale. Cross-module access still goes through named interfaces.
 
@@ -106,7 +109,9 @@ It flushes real writes, replays requests, removes entries and verifies the Catal
 A direct Account read and Catalog update must both fail with
 [SQLSTATE 42501](https://www.postgresql.org/docs/18/errcodes-appendix.html).
 
-This covers executed SQL, including dynamically generated queries, on that transaction's
-connection. Other branches, connections, new transactions, privileged functions, migrations
+`BackendOwnershipGuideTest` reads SQL from the constant pool of every production class and rejects
+tables of another owner. List a reviewed exception with its reason in `REVIEWED_FOREIGN_TABLES`.
+The scan cannot see statements assembled from fragments at runtime. The restricted role covers
+executed SQL, including dynamically generated queries, on that transaction's connection. Other branches, connections, new transactions, privileged functions, migrations
 and production grants remain outside the check. Add a focused scenario for each new sensitive
 path. Use a separate test without an outer transaction for commit and rollback behavior.

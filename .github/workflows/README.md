@@ -31,7 +31,8 @@ starts separate jobs for:
 - React client generation, linting, tests, strict TypeScript, and production build.
 - Python 3.14 locked dependency sync, Ruff, Pyright, architecture contracts, deterministic tests and
   evals, non-root image build, and container smoke test without provider credentials.
-- Home-cluster manifest contracts, pinned observability Helm rendering, Alloy validation, and
+- The [architecture guard](../../docs/agents/architecture-guardrails.md), ticket automation tests,
+  home-cluster manifest contracts, pinned observability Helm rendering, Alloy validation, and
   Kubernetes schema validation.
 
 ## Playwright regression suite

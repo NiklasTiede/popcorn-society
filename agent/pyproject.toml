@@ -117,13 +117,26 @@ root_package = "popcorn_society_agent"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "The concierge Module is independent of Adapters"
-type = "forbidden"
-source_modules = ["popcorn_society_agent.concierge"]
-forbidden_modules = ["popcorn_society_agent.adapters", "popcorn_society_agent.web", "fastapi", "pydantic_ai"]
+name = "Dependencies point from assembly through Adapters to the concierge Module"
+type = "layers"
+containers = ["popcorn_society_agent"]
+layers = [
+    "bootstrap | eval_cli | voice_probe_cli",
+    "web | adapters",
+    "settings",
+    "concierge",
+]
+# A new top-level module must be given a layer before it can be imported.
+exhaustive = true
 
 [[tool.importlinter.contracts]]
-name = "The web Adapter does not assemble outbound Adapters"
+name = "The concierge Module is independent of frameworks"
+type = "forbidden"
+source_modules = ["popcorn_society_agent.concierge"]
+forbidden_modules = ["fastapi", "pydantic_ai"]
+
+[[tool.importlinter.contracts]]
+name = "The web Adapter receives configured collaborators instead of settings"
 type = "forbidden"
 source_modules = ["popcorn_society_agent.web"]
-forbidden_modules = ["popcorn_society_agent.adapters"]
+forbidden_modules = ["popcorn_society_agent.settings"]
