@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: niklastiede/popcorn-society-backend:v1.7.10@sha256:b5ce2570d681ff09afd79623957d54f442f69836ac1eb9746b4b91e45beeac7b
+          image: niklastiede/popcorn-society-backend:v1.8.0@sha256:daf53ab01b399ae561d36f989487a66c1f4332a895180d464c5ca63053367de2
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
