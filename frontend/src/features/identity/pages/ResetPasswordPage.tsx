@@ -68,7 +68,7 @@ const ResetPasswordPage = () => {
             <>
               <Alert severity="success">
                 {token
-                  ? "Your password has been updated."
+                  ? "Your password has been updated. Any passkeys on this account were removed; you can add them again in your account settings."
                   : "If an account exists, reset instructions will arrive by email."}
               </Alert>
               <Button component={Link} to="/login" variant="contained">

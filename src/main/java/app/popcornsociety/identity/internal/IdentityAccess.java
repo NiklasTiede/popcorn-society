@@ -16,6 +16,7 @@ import app.popcornsociety.identity.internal.persistence.VerificationTokenReposit
 import app.popcornsociety.identity.internal.persistence.VerificationTypeEnum;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEventType;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEvents;
+import app.popcornsociety.identity.internal.security.webauthn.PasskeyManagementService;
 import app.popcornsociety.shared.api.MessageResponse;
 import app.popcornsociety.shared.error.NotFoundException;
 import java.time.Clock;
@@ -39,6 +40,7 @@ public class IdentityAccess implements AuthenticationService {
   private final AccountIdentityService accountIdentityService;
   private final VerificationTokenRepository verificationTokenRepository;
   private final TokenHasher tokenHasher;
+  private final PasskeyManagementService passkeys;
   private final SecurityAuditEvents auditEvents;
   private final ApplicationEventPublisher events;
   private final IdentityProperties identityProperties;
@@ -49,6 +51,7 @@ public class IdentityAccess implements AuthenticationService {
       AccountIdentityService accountIdentityService,
       VerificationTokenRepository verificationTokenRepository,
       TokenHasher tokenHasher,
+      PasskeyManagementService passkeys,
       SecurityAuditEvents auditEvents,
       ApplicationEventPublisher events,
       IdentityProperties identityProperties,
@@ -57,6 +60,7 @@ public class IdentityAccess implements AuthenticationService {
     this.accountIdentityService = accountIdentityService;
     this.verificationTokenRepository = verificationTokenRepository;
     this.tokenHasher = tokenHasher;
+    this.passkeys = passkeys;
     this.auditEvents = auditEvents;
     this.events = events;
     this.identityProperties = identityProperties;
@@ -176,6 +180,9 @@ public class IdentityAccess implements AuthenticationService {
     verificationToken.consume(VerificationTypeEnum.PASSWORD_RESET, clock.instant());
     accountIdentityService.updatePassword(
         verificationToken.getAccountId(), passwordEncoder.encode(request.newPassword()));
+    passkeys.revokeAllAfterPasswordReset(
+        verificationToken.getAccountId(),
+        accountIdentityService.loadCredentialsById(verificationToken.getAccountId()).username());
     verificationTokenRepository.save(verificationToken);
     auditEvents.recordCredentialEvent(
         SecurityAuditEventType.LOCAL_CREDENTIAL_PASSWORD_CHANGED,

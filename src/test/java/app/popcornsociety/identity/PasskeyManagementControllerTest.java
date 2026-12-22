@@ -60,7 +60,7 @@ class PasskeyManagementControllerTest extends BaseContainers {
   void deletingPasskeyRequiresOwnershipAndAuditsDeletion() throws Exception {
     insertUserEntity(userEntityId, "test_user_two");
     insertCredential(credentialId, userEntityId, "MacBook passkey");
-    insertUserEntity(base64Url(4), "other_user");
+    insertUserEntity(base64Url(4), "test_user_one");
     insertCredential(otherUserCredentialId, base64Url(4), "Other passkey");
 
     mockMvc

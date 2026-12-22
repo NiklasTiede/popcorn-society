@@ -9,6 +9,7 @@ import app.popcornsociety.identity.api.events.PasswordResetRequested;
 import app.popcornsociety.identity.internal.persistence.VerificationToken;
 import app.popcornsociety.identity.internal.persistence.VerificationTokenRepository;
 import app.popcornsociety.identity.internal.security.audit.SecurityAuditEvents;
+import app.popcornsociety.identity.internal.security.webauthn.PasskeyManagementService;
 import app.popcornsociety.shared.api.MessageResponse;
 import java.time.Clock;
 import java.util.Optional;
@@ -32,6 +33,7 @@ class PasswordResetPrivacyTest {
             accounts,
             tokens,
             new TokenHasher(),
+            mock(PasskeyManagementService.class),
             mock(SecurityAuditEvents.class),
             events,
             new IdentityProperties("http://localhost:8080", "http://localhost:3000", true, null),
