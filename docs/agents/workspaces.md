@@ -106,8 +106,10 @@ proves the frontend behavior it exercises.
 
 ## Handoff
 
-`make check-fast` selects by deployable. `make check-changed` adds frontend tests and
-the deterministic agent gate. `make verify-feature` includes frontend build, Chrome search
+`make check-fast` selects by deployable and always includes the matching
+[architecture rules](architecture-guardrails.md). `make check-changed` adds frontend tests, the
+deterministic agent gate, the suite on the other side of a changed contract file and the
+automation tests for changes to scripts or workflows. `make verify-feature` includes frontend build, Chrome search
 and backend integration tests for selected deployables. Selection includes untracked
 files and compares to the merge base with origin/HEAD. Override with `BASE=feature/parent`.
 Run additional checks for changed contracts and infrastructure per verification.md.

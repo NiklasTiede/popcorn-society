@@ -63,6 +63,9 @@ Frontend observations from 2026-07-11:
 | Candidate | Parallelize only the fast backend lane | Use measured Gradle forks without duplicating containers or Spring context caches. |
 | Adopted | Enable dependency locking and verification | Pin every resolved backend dependency and reject artifacts whose SHA-256 checksum is not reviewed metadata. |
 | Candidate | Replace source-text architecture checks where practical | Verify module dependencies and seams semantically rather than through formatting-sensitive scans. |
+| Adopted | Declare contract files as Gradle test inputs | A drifted OpenAPI file reported `UP-TO-DATE` and passed, because the cached test never saw the change. |
+| Adopted | Check table ownership in compiled SQL | Find access to another module's table without a database; the restricted-role test covers only its own scenarios. |
+| Adopted | Print full assertion messages for failed tests | Name the violated rule on the console instead of only the failing line. |
 
 ## Frontend Opportunities
 
@@ -76,13 +79,16 @@ Frontend observations from 2026-07-11:
 | Adopted | Strengthen OpenAPI required and nullable contracts incrementally | Generate useful transport types by documenting guaranteed response fields; the first contract covers authenticated sessions. |
 | Candidate | Adapt transport types into feature-owned domain types | Normalize wire arrays/sets and establish required fields at one seam. |
 | Adopted incrementally | Use discriminated unions for application state | Make impossible authentication, upload, and mutation states unrepresentable. |
-| Candidate | Split Node and jsdom Vitest projects | Avoid browser-environment startup for pure logic tests. |
+| Declined | Split Node and jsdom Vitest projects | On 2026-12-22 the environment took 5 percent of a 24-second run with the `vmThreads` pool; a second project would not pay for itself. |
+| Adopted | Review feature-to-feature dependencies as an explicit graph | A new edge between features fails in two seconds, before it becomes a runtime cycle. |
 | Adopted | Fail on unexpected console warnings and errors | Prevent React warnings and observability noise from hiding real failures. |
 | Candidate | Benchmark the Vitest thread pool repeatedly | Adopt it only if the median improvement is stable and tests remain isolated. |
 | Adopted | Add lint, Vitest, and generated-client drift gates to CI | Ensure CI exercises the same frontend verification expected locally. |
 
 ## Repository And Agent Harness Opportunities
 
+- Adopted: compare the diff to its base for edited migrations, disabled tests, unexplained
+  suppressions and growth of large files. See [architecture guardrails](agents/architecture-guardrails.md).
 - Provide one fast command for compilation, static analysis, architecture tests, backend fast tests,
   frontend type checking, and frontend fast tests.
 - Provide one full command for integration tests, complete coverage, production builds, and contract

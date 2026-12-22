@@ -241,6 +241,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Reject architecture erosion in the diff
+        env:
+          QUALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ -n "$QUALITY_BASE" ]]; then
+            git fetch --no-tags --depth=1 origin "$QUALITY_BASE"
+            make architecture-guard
+          fi
+
       - name: Test ticket automation and isolated Compose configuration
         run: make test-orchestrator
 
