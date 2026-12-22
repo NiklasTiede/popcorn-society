@@ -4,6 +4,9 @@ This document captures the long-term product direction for Popcorn Society. It i
 not a release commitment. Refine each slice into an implementation plan or issue before starting
 work, and keep completed items in the release notes rather than growing this document indefinitely.
 
+Current discovery priorities and the experiments behind them live in the
+[product planning roadmap](product/roadmap.md) (in German).
+
 ## Product Direction
 
 The application should become a place where users can both inspect a movie in depth and continue

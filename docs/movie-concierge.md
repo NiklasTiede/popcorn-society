@@ -2,14 +2,13 @@
 
 **Status:** Accepted product direction
 
-**Last updated:** 2026-09-09
+**Last updated:** 2026-12-22
 
 **First release:** Read-only text concierge
 
-**Current milestone:** Production read-only pilot and grounded `open_movie` action deployed.
-Local English voice, delegated watchlist read/add/remove and personal rating set/update/remove
-with library navigation are implemented in the development
-branch; public rollout remains separate. The initial read-only release scope below is historical.
+**Current milestone:** English voice, delegated watchlist and rating actions, personal
+recommendations, and TMDB enrichment have shipped in production releases since v1.7.0. The
+initial read-only release scope below is historical.
 See [ADR 0004](adr/0004-concierge-session-delegation-and-watchlist.md) and the
 [long-term roadmap](movie-concierge-roadmap.md).
 
@@ -345,10 +344,10 @@ The load-bearing architecture is recorded in
 [ADR 0001](adr/0001-movie-concierge-architecture.md). The intended stack is:
 
 - **Python service:** Python 3.14, uv, FastAPI/Uvicorn, Pydantic v2 and
-  pydantic-settings, Pydantic AI 2.42.0, pytest, strict Pyright, curated Ruff rules, Import Linter,
-  and enforced architecture tests. The exact framework pin keeps the Realtime surface reproducible;
-  provider/framework types remain inside adapters so a future `Agent.realtime()` channel can reuse
-  product policy and Java tools.
+  pydantic-settings, Pydantic AI 2 (exact pin in `agent/pyproject.toml`), pytest, strict Pyright,
+  curated Ruff rules, Import Linter, and enforced architecture tests. The exact framework pin keeps
+  the Realtime surface reproducible; provider/framework types remain inside adapters so a future
+  `Agent.realtime()` channel can reuse product policy and Java tools.
 - **Java MCP server:** Spring Boot and Spring AI 2.x, stateless Streamable HTTP, Spring Security,
   safe exception mapping, and tools that call existing public module interfaces.
 - **Frontend:** the existing React/TypeScript/Material UI application, an application-owned typed
@@ -376,7 +375,7 @@ silently downgrade the runtime.
 The Python service owns conversation orchestration state. Java continues to own movie and account
 business state.
 
-The production read-only pilot uses a bounded in-memory conversation repository behind an
+The production service uses a bounded in-memory conversation repository behind an
 Interface. History is limited by turns, tokens, inactivity, and a process-wide conversation count;
 it is deliberately lost on restart. A future multi-replica release requires a durable Adapter with
 explicit expiry, deletion, schema ownership, and retention policy. Long-term taste memory is never

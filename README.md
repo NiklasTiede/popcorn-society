@@ -62,7 +62,8 @@ same paths on the new domain. See the [domain migration record](docs/popcorn-soc
 ## Features
 
 - **Discover movies:** browse a curated home feed, search by title or description, filter results,
-  and compare similar movies or three explained Tonight Mode picks.
+  compare two search results side by side, and explore similar movies or three explained Tonight
+  Mode picks.
 - **Explore by voice:** click the Voice Lens, allow microphone access, and speak in English.
   Choose Grok or GPT-Live 1; the lens responds visually while you speak and listen.
 - **Navigate conversationally:** ask the Concierge to open a movie, show search results, or take you
@@ -78,8 +79,9 @@ same paths on the new domain. See the [domain migration record](docs/popcorn-soc
 - **Explore movie details:** view backdrops, metadata, ratings, trailers, similar titles, and
   community comments; share a movie with others.
 - **Keep a personal profile:** sign in with a password, Google, GitHub, or a passkey; manage profile
-  images, account settings, passkeys, ratings, watchlists, and comments. Review your rating insights
-  and use the watchlist's three-choice decision helper.
+  images, account settings, passkeys, ratings, watchlists, and comments. Review your rating insights,
+  including the share of movies you rated 8 or higher, and use the watchlist's three-choice decision
+  helper.
 
 The public Concierge experience is voice-first. Text history and developer controls are available
 through the optional debug view; they are not the normal way to interact with the agent.
@@ -237,7 +239,7 @@ Operator access and troubleshooting are documented in the
 | --- | --- |
 | Backend | Java 25, Spring Boot 4, Spring Security, Spring Data JPA, Flyway |
 | Frontend | React 19, TypeScript 6, Material UI 9, TanStack Query, Vite |
-| Agent | Python 3.14, FastAPI, Pydantic AI 2.42, Pydantic Evals, uv, MCP, WebSocket voice |
+| Agent | Python 3.14, FastAPI, Pydantic AI 2, Pydantic Evals, uv, MCP, WebSocket voice |
 | Data | PostgreSQL 18, OpenSearch 3 |
 | Media | RustFS, S3-compatible object storage, WebP poster/backdrop variants |
 | API | OpenAPI spec, generated Axios client |
@@ -346,6 +348,7 @@ Detailed workflow docs:
 - [Left-Shift Engineering Roadmap](./docs/left-shift-engineering.md) for planned compiler, type, test, and agent-feedback experiments.
 - [Frontend Design System](./docs/design.md) for theme tokens, shared layout primitives, and UI consistency.
 - [Product Roadmap](./docs/product-roadmap.md) for the long-term movie detail and discovery vision.
+- [Product Planning](./docs/product/README.md) for current discovery priorities, experiments, and decisions (partly in German).
 - [Agent Fast-Start](./AGENTS.md) for repo terminology, ownership, safety rules, and definition of done.
 
 Useful commands from the repository root:

@@ -11,7 +11,7 @@ Current platform:
 - Ansible raises `fs.inotify.max_user_instances` to `1024` so k3s/containerd can sustain
   cluster-wide log following without exhausting the Ubuntu host default.
 - k3s bundled Traefik and local-path storage stay enabled initially.
-- Argo CD is installed but not exposed publicly.
+- Argo CD has an HTTPS ingress restricted by an IP allowlist; it is not open to the public.
 - Argo CD watches `infrastructure/clusters/home/apps`.
 
 Bootstrap from the repository root:
@@ -321,6 +321,7 @@ updates all three manifests atomically on `release/v<VERSION>-deployment`. This 
 reference to an unpublished image and prevents the release workflow from bypassing protected
 `master`.
 
-Argo CD is exposed for home LAN access at
-`https://argocd.imdb-clone.the-coding-lab.com`. The route is intended for
-operator use only and is restricted by Traefik middleware.
+Argo CD is exposed for operator access at
+`https://argocd.imdb-clone.the-coding-lab.com`. The Traefik `ipAllowList` middleware in
+[`argocd-ingress.yaml`](../clusters/home/apps/argocd-ingress.yaml) limits the route to the home LAN
+and the explicitly listed addresses. Use the SSH port-forward above from anywhere else.

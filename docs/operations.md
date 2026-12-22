@@ -5,8 +5,9 @@ The Popcorn Society public page cutover was completed in September 2026. The
 rollback constraints.
 
 This runbook is the operator entry point for the home k3s cluster. Public application traffic uses
-HTTPS ingress. Databases, search, object-storage administration, metrics APIs, logs, traces,
-profiles, and Argo CD remain private and are reached through SSH-backed Kubernetes port-forwards.
+HTTPS ingress. Databases, search, object-storage administration, metrics APIs, logs, traces, and
+profiles remain private and are reached through SSH-backed Kubernetes port-forwards. Argo CD is
+available the same way and through an HTTPS ingress restricted to allowlisted operator addresses.
 
 ## Public URLs
 
