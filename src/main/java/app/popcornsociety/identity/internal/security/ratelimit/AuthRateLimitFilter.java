@@ -19,17 +19,34 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
-import org.springframework.util.AntPathMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
-  private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
+  // Spring Security and Spring MVC route on the decoded path. Matching the raw request URI would
+  // let a percent-encoded spelling reach the same endpoint without a limit.
+  private static final PathPatternRequestMatcher.Builder PATHS =
+      PathPatternRequestMatcher.withDefaults();
+  private static final RequestMatcher LOGIN = PATHS.matcher(HttpMethod.POST, "/api/v1/auth/login");
+  private static final RequestMatcher PASSKEY_LOGIN =
+      PATHS.matcher(HttpMethod.POST, "/login/webauthn");
+  private static final RequestMatcher REGISTRATION =
+      PATHS.matcher(HttpMethod.POST, "/api/v1/auth/registration");
+  private static final RequestMatcher PASSWORD_RESET_REQUEST =
+      PATHS.matcher(HttpMethod.POST, "/api/v1/auth/password-reset-requests");
+  private static final RequestMatcher PASSWORD_RESET =
+      PATHS.matcher(HttpMethod.POST, "/api/v1/auth/password-resets");
+  // Spring Security starts the OAuth2 redirect for every HTTP method.
+  private static final RequestMatcher OAUTH2_AUTHORIZATION =
+      PATHS.matcher("/oauth2/authorization/**");
 
   private final RateLimitProperties properties;
   private final ClientIpResolver clientIpResolver;
@@ -99,24 +116,19 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
   }
 
   private Optional<RateLimitRule> ruleFor(HttpServletRequest request) {
-    String method = request.getMethod();
-    String path = request.getRequestURI();
-    if ("POST".equals(method) && "/api/v1/auth/login".equals(path)) {
+    if (LOGIN.matches(request)) {
       return Optional.of(new RateLimitRule("login", properties.getLogin()));
     }
-    if ("POST".equals(method) && "/login/webauthn".equals(path)) {
+    if (PASSKEY_LOGIN.matches(request)) {
       return Optional.of(new RateLimitRule("passkey-login", properties.getPasskeyLogin()));
     }
-    if ("POST".equals(method) && "/api/v1/auth/registration".equals(path)) {
+    if (REGISTRATION.matches(request)) {
       return Optional.of(new RateLimitRule("registration", properties.getRegistration()));
     }
-    if ("POST".equals(method) && "/api/v1/auth/password-reset-requests".equals(path)) {
+    if (PASSWORD_RESET_REQUEST.matches(request) || PASSWORD_RESET.matches(request)) {
       return Optional.of(new RateLimitRule("password-reset", properties.getPasswordReset()));
     }
-    if ("POST".equals(method) && "/api/v1/auth/password-resets".equals(path)) {
-      return Optional.of(new RateLimitRule("password-reset", properties.getPasswordReset()));
-    }
-    if ("GET".equals(method) && PATH_MATCHER.match("/oauth2/authorization/**", path)) {
+    if (OAUTH2_AUTHORIZATION.matches(request)) {
       return Optional.of(
           new RateLimitRule("oauth2-authorization", properties.getOauth2Authorization()));
     }

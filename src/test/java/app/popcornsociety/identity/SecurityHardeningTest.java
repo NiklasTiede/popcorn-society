@@ -12,6 +12,7 @@ import app.popcornsociety.support.BaseContainers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.Cookie;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +60,7 @@ class SecurityHardeningTest extends BaseContainers {
   @Test
   void authRateLimitRejectsLoginAfterIpBudget() throws Exception {
     LoginRequest request = new LoginRequest("test_user_one", "Wrong!Pa55worD");
+    double rejectionsBefore = loginRejections();
 
     for (int attempt = 0; attempt < 2; attempt++) {
       mockMvc.perform(loginRequest(request, "203.0.113.10")).andExpect(status().isUnauthorized());
@@ -69,15 +71,29 @@ class SecurityHardeningTest extends BaseContainers {
         .andExpect(status().isTooManyRequests())
         .andExpect(header().exists("Retry-After"));
 
-    assertThat(
-            meterRegistry.counter("popcorn_society.rate_limit.rejections", "rule", "login").count())
-        .isEqualTo(1.0d);
+    assertThat(loginRejections() - rejectionsBefore).isEqualTo(1.0d);
     assertThat(auditRows())
         .anySatisfy(
             row -> {
               assertThat(row.get("event_type")).isEqualTo("RATE_LIMIT_REJECTED");
               assertThat(row.get("ip_address")).isEqualTo("203.0.113.10");
             });
+  }
+
+  @Test
+  void percentEncodedLoginPathCannotEscapeTheIpBudget() throws Exception {
+    LoginRequest request = new LoginRequest("encoded_path_user", "Wrong!Pa55worD");
+
+    for (int attempt = 0; attempt < 2; attempt++) {
+      mockMvc
+          .perform(loginRequest("/api/v1/auth/%6Cogin", request, "203.0.113.13"))
+          .andExpect(status().isUnauthorized());
+    }
+
+    mockMvc
+        .perform(loginRequest("/api/v1/auth/%6Cogin", request, "203.0.113.13"))
+        .andExpect(status().isTooManyRequests());
+    mockMvc.perform(loginRequest(request, "203.0.113.13")).andExpect(status().isTooManyRequests());
   }
 
   @Test
@@ -142,12 +158,21 @@ class SecurityHardeningTest extends BaseContainers {
 
   private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder loginRequest(
       LoginRequest request, String clientIp) throws Exception {
-    return post("/api/v1/auth/login")
+    return loginRequest("/api/v1/auth/login", request, clientIp);
+  }
+
+  private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder loginRequest(
+      String path, LoginRequest request, String clientIp) throws Exception {
+    return post(URI.create(path))
         .with(csrf())
         .header("X-Forwarded-For", clientIp)
         .contentType(MediaType.APPLICATION_JSON)
         .accept(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(request));
+  }
+
+  private double loginRejections() {
+    return meterRegistry.counter("popcorn_society.rate_limit.rejections", "rule", "login").count();
   }
 
   private List<Map<String, Object>> auditRows() {
