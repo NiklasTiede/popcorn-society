@@ -35,7 +35,12 @@ class BackendOwnershipGuideTest {
   private static final String ROOT = "app.popcornsociety";
 
   /** Reviewed SQL on a table of another owner. Explain the reason beside each entry. */
-  private static final Set<ForeignTable> REVIEWED_FOREIGN_TABLES = Set.of();
+  private static final Set<ForeignTable> REVIEWED_FOREIGN_TABLES =
+      Set.of(
+          // Read-only. Concierge delegations carry the internal session key instead of the login
+          // cookie, and Spring Session does not expose that key through its API.
+          new ForeignTable(
+              ROOT + ".identity.internal.security.SessionReferences", "spring_session"));
 
   private static final BackendArchitectureRules RULES =
       new BackendArchitectureRules(ROOT, Set.of());

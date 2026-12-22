@@ -1,4 +1,4 @@
-package app.popcornsociety.identity.internal;
+package app.popcornsociety.identity.internal.config;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
