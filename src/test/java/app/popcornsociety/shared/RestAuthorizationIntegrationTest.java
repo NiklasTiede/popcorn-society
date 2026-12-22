@@ -12,6 +12,9 @@ import app.popcornsociety.engagement.internal.persistence.Comment;
 import app.popcornsociety.engagement.internal.persistence.CommentRepository;
 import app.popcornsociety.shared.security.UserPrincipal;
 import app.popcornsociety.support.BaseControllerIntegrationTest;
+import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,8 +22,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +39,7 @@ class RestAuthorizationIntegrationTest extends BaseControllerIntegrationTest {
   @Autowired CommentRepository comments;
   @Autowired AccountRepository accounts;
   @Autowired RoleService roles;
+  @Autowired SessionRepository<? extends Session> sessions;
 
   @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
@@ -88,6 +97,22 @@ class RestAuthorizationIntegrationTest extends BaseControllerIntegrationTest {
     };
   }
 
+  /**
+   * An established login keeps its security context in the stored session. Without one, Spring
+   * Security treats the mocked user as a new login and rotates the session ID during the request.
+   */
+  private static <S extends Session> Cookie storedSession(SessionRepository<S> repository) {
+    S session = repository.createSession();
+    session.setAttribute(
+        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+        new SecurityContextImpl(
+            UsernamePasswordAuthenticationToken.authenticated("established", null, List.of())));
+    repository.save(session);
+    return new Cookie(
+        "POPCORN_SESSION",
+        Base64.getEncoder().encodeToString(session.getId().getBytes(StandardCharsets.UTF_8)));
+  }
+
   @ParameterizedTest
   @EnumSource(Actor.class)
   void conciergeDelegationRequiresLoginAndReturnsNonCacheableCredentials(Actor actor)
@@ -95,7 +120,7 @@ class RestAuthorizationIntegrationTest extends BaseControllerIntegrationTest {
     var result =
         mvc.perform(
             post("/api/v1/auth/concierge-delegation")
-                .session(new org.springframework.mock.web.MockHttpSession())
+                .cookie(storedSession(sessions))
                 .with(actor(actor))
                 .with(csrf()));
     if (actor == Actor.ANONYMOUS) {

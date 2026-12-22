@@ -9,12 +9,17 @@ still govern identity, grounded movie IDs, numeric scores, turn lifecycle and co
 This deliberately trades the old grammar restriction for conversational usability; it does not
 claim deterministic protection against every misunderstood or injected natural-language intent.
 
+Updated 2026-12-22: The capability names its login session by Spring Session's internal primary
+key instead of the session ID. The claims are signed but readable, and the session ID is the login
+cookie, so the original format let any holder of a capability rebuild a full login.
+
 ## Decision
 
 Java Identity issues a five-minute HMAC-authenticated capability through a CSRF-protected,
 authenticated POST. Its claims bind the JDBC login session, account, expiry, fixed audience
 `movie-concierge`, and `watchlist:read,watchlist:add,watchlist:remove,ratings:read,ratings:set,ratings:remove` scopes. A random signing key lives in that
-session. Java verifies the persisted session and principal on each personal MCP invocation.
+session. The session claim is an internal reference that is not accepted as a login cookie; Java
+resolves it and verifies the persisted session and principal on each personal MCP invocation.
 There is no second account database in Python and no new globally shared signing secret.
 
 The browser holds the capability only for the current HTTP turn or voice connection. Voice sends
@@ -85,6 +90,7 @@ Undo is an explicit new user action, not a compare-and-swap operation against ed
 ## Focused threat analysis
 
 - Forged account IDs: personal tools expose no account argument; Java resolves the signed session.
+- Capability turned into a login: claims are readable, so they never carry the session ID.
 - Stolen workload key alone: it cannot access personal tools without a valid session delegation.
 - Replayed expired/logout/account-switch credential: Java checks expiry and the current stored session.
 - Cross-user Python state: no shared mutable credential client; conversation owners include verified binding.

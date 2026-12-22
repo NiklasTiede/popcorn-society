@@ -92,8 +92,10 @@ and rationale. Cross-module access still goes through named interfaces.
 There is no general exception for cross-module application queries. Engagement calls
 `catalog::reference` for movies and `catalog::ratings` for aggregate deltas. Catalog executes the
 native update on `movie`. Account calls `engagement::lifecycle` before deletion. Foreign keys and
-cascades enforce database integrity. Flyway V13 reconciled historical aggregates across the
-two owners. Migration SQL and fixture loading run separately from application calls.
+cascades enforce database integrity. V20 binds passkeys to `account.username` this way, because
+Spring Security resolves a passkey by username alone. Identity's `SessionReferences` reads
+`spring_session` to translate between session IDs and internal session keys; it never writes there.
+Flyway V13 reconciled historical aggregates across the two owners. Migration SQL and fixture loading run separately from application calls.
 
 `EngagementSqlOwnershipIntegrationTest` seeds the PostgreSQL test container, creates a
 `NOLOGIN` role and uses [SET LOCAL ROLE](https://www.postgresql.org/docs/18/sql-set-role.html)
