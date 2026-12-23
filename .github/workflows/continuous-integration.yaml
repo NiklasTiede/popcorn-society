@@ -250,8 +250,8 @@ jobs:
             make architecture-guard
           fi
 
-      - name: Test ticket automation and isolated Compose configuration
-        run: make test-orchestrator
+      - name: Test repository scripts and isolated Compose configuration
+        run: make test-automation
 
       - name: Set up kubectl
         uses: azure/setup-kubectl@v5

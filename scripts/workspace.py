@@ -208,7 +208,7 @@ def checks(command, paths, base="HEAD"):
         p.startswith(("scripts/", "compose.", ".github/")) or p == "Makefile"
         for p in paths
     ):
-        selected.append((("make", "test-orchestrator"), ROOT))
+        selected.append((("make", "test-automation"), ROOT))
     return selected
 
 
@@ -222,17 +222,6 @@ def verify(command):
         require_frontend()
     for args, cwd in selected:
         run(*args, cwd=cwd)
-
-
-def orca(*args):
-    cli = os.environ.get("ORCA_CLI_COMMAND") or (
-        "orca-ide"
-        if sys.platform.startswith("linux")
-        and not os.environ.get("ORCA_TERMINAL_HANDLE")
-        else "orca"
-    )
-    data = subprocess.check_output([cli, *args, "--json"])
-    return json.loads(data)["result"]
 
 
 def revision(ref):
@@ -284,41 +273,6 @@ def review():
     print("Review saved for human triage:", report)
 
 
-def board():
-    repo = orca("worktree", "current")["worktree"]["repoId"]
-    trees = orca("worktree", "list", "--repo", "id:" + repo)["worktrees"]
-    agents = orca("agent", "list")["agents"]
-    owners = {}
-    stages = ["todo", "in-progress", "in-review", "completed"]
-    for stage in dict.fromkeys(stages + [tree["workspaceStatus"] for tree in trees]):
-        group = [tree for tree in trees if tree["workspaceStatus"] == stage]
-        if not group:
-            continue
-        print(stage.upper())
-        for tree in group:
-            states = [a["state"] for a in agents if a["worktreeId"] == tree["id"]]
-            name = tree["displayName"] or Path(tree["path"]).name
-            print(f"  {name} [{', '.join(states) or 'idle'}] {tree['comment'] or ''}")
-            if stage == "completed" or tree.get("hostId") != "local":
-                continue
-            path = Path(tree["path"])
-            if not (path / ".git").exists():
-                print("    Local checkout unavailable")
-                continue
-            base = tree.get("baseRef") or default_base()
-            try:
-                files = changed(base, path)
-            except subprocess.CalledProcessError:
-                print(f"    Cannot compare to {base}")
-                continue
-            print(f"    {len(files)} files vs {base}")
-            for file in files:
-                owners.setdefault(file, []).append(name)
-    for file, names in sorted(owners.items()):
-        if len(names) > 1:
-            print(f"OVERLAP {file}: {', '.join(names)}")
-
-
 def chrome(journey, ports, output=None, real=False):
     if (
         not journey.replace("-", "").isalnum()
@@ -349,7 +303,6 @@ def main():
         "task",
         choices=[
             "workspace-setup",
-            "board",
             "review-feature",
             "doctor",
             "dev-status",
@@ -367,9 +320,6 @@ def main():
     task = parser.parse_args().task
     if task == "review-feature":
         review()
-        return
-    if task == "board":
-        board()
         return
     if task == "doctor":
         doctor()

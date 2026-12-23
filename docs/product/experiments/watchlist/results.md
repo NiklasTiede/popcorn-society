@@ -31,13 +31,13 @@ Die Aufträge in [variants.json](variants.json) nutzten dieselben sieben
 Beispielfilme. Die Varianten entstanden in drei parallelen Codex-Aufrufen.
 Die Entwürfe wurden geprüft, formatiert und bei B die Restzeitbegründung berichtigt.
 Auf kleinen Bildschirmen zeigt B drei kompakte Karten untereinander.
-Nach `make product-serve` lokal öffnen.
+Die geprüften HTML-Dateien lassen sich lokal im Browser öffnen.
 
 | Variante | Idee | Gegenargument |
 | --- | --- | --- |
-| [A](http://127.0.0.1:5101/) | Alle passenden Filme, kurze zuerst | Vergleich kostet Zeit bei langen Listen |
-| [B](http://127.0.0.1:5102/) | Drei Poster mit Begründung | Der passende Titel kann auf Seite zwei liegen |
-| [C](http://127.0.0.1:5103/) | Ein Vorschlag zum Wechseln | Wenig Kontrolle, wiederholtes Weiterklicken |
+| [A](prototypes/A.html) | Alle passenden Filme, kurze zuerst | Vergleich kostet Zeit bei langen Listen |
+| [B](prototypes/B.html) | Drei Poster mit Begründung | Der passende Titel kann auf Seite zwei liegen |
+| [C](prototypes/C.html) | Ein Vorschlag zum Wechseln | Wenig Kontrolle, wiederholtes Weiterklicken |
 
 `node scripts/test-watchlist-prototypes.cjs` lief in Chrome auf 390 und 1366 px
 Breite. Getestet wurden Auswahl bei 90 und 105 Minuten, Grenzwerte,

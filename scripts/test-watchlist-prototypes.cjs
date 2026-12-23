@@ -1,15 +1,11 @@
-// Run against make product-serve, with frontend dependencies installed.
+// Serve prototypes A, B and C of docs/product/experiments/watchlist on ports
+// 5101, 5102 and 5103 of 127.0.0.1 first. Needs the frontend dependencies.
 const { chromium } = require("../frontend/node_modules/playwright");
 const assert = require("node:assert/strict");
 async function check() {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
-    const ports = JSON.parse(
-      require("node:child_process").execFileSync("python3", [
-        "-c",
-        'import tomllib,json; print(json.dumps(tomllib.load(open("popcorn-workspace.toml","rb"))["product"]["preview_ports"]))',
-      ]),
-    );
+    const ports = [5101, 5102, 5103];
     for (const width of [390, 1366]) {
       for (const [index, port] of ports.entries()) {
         const page = await browser.newPage({

@@ -203,10 +203,10 @@ class CheckSelection(unittest.TestCase):
 
     def test_automation_changes_run_the_automation_tests(self):
         self.assertIn(
-            "make test-orchestrator", self.commands("check-changed", "scripts/a.py")
+            "make test-automation", self.commands("check-changed", "scripts/a.py")
         )
         self.assertNotIn(
-            "make test-orchestrator", self.commands("check-changed", "agent/a.py")
+            "make test-automation", self.commands("check-changed", "agent/a.py")
         )
 
     def test_guard_always_runs_first(self):
