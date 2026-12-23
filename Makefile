@@ -384,19 +384,19 @@ verify-openapi-drift: ## compare checked-in OpenAPI/client output with a running
 ##@ Agent workspaces
 
 ISOLATED_TASKS := isolated-up isolated-stop isolated-seed isolated-backend isolated-web isolated-config isolated-e2e-backend isolated-e2e
-.PHONY: $(ISOLATED_TASKS) verify-ticket record-acceptance test-orchestrator
+.PHONY: $(ISOLATED_TASKS) verify-change record-acceptance test-automation
 $(ISOLATED_TASKS): ## run worktree-local services
 	python3 scripts/isolated.py $(@:isolated-%=%)
 
-test-orchestrator: ## check local automation and isolated Compose configuration
+test-automation: ## check repository scripts and isolated Compose configuration
 	python3 -m unittest discover -s scripts/tests
 	$(MAKE) isolated-config
 
-record-acceptance: ## record an exploratory Chrome walkthrough for HEAD
-	python3 scripts/verify_ticket.py record
+record-acceptance: ## record an exploratory Chrome walkthrough of JOURNEY for HEAD
+	python3 scripts/verify_change.py record
 
-verify-ticket: ## verify a ticket and record commit-specific evidence
-	python3 scripts/verify_ticket.py
+verify-change: ## verify a committed change and record evidence for HEAD
+	python3 scripts/verify_change.py
 
 
 .PHONY: check-architecture architecture-guard update-mcp-contract
@@ -431,32 +431,10 @@ browser-profile: dev-status
 diagnose:
 	python3 scripts/diagnostics.py diagnose
 
-WORKSPACE_TASKS := review-feature board workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
+WORKSPACE_TASKS := review-feature workspace-setup doctor dev-status dev-preview dev-web dev-backend dev-concierge check-api check-fast check-changed verify-feature verify-journey
 .PHONY: $(WORKSPACE_TASKS)
 $(WORKSPACE_TASKS):
 	python3 scripts/workspace.py $@
-
-.PHONY: queue
-queue: ## show the three Orca ticket slots and eligible GitHub issues
-	python3 scripts/ticket_queue.py
-
-.PHONY: coordinator-install coordinator-stop coordinator-status coordinator-refresh
-coordinator-install coordinator-stop: ## manage the macOS queue monitor
-	python3 scripts/coordinator_service.py $(@:coordinator-%=%)
-
-coordinator-status: ## show cached slot, CI and queue status
-	python3 scripts/coordinator.py status
-
-coordinator-refresh: ## refresh slot status without starting agents
-	python3 scripts/coordinator.py tick
-	$(MAKE) coordinator-status
-
-.PHONY: dispatcher-install dispatcher-stop dispatcher-preview dispatcher-resume
-dispatcher-install dispatcher-stop: ## manage the automatic Orca worker timer
-	python3 scripts/coordinator_service.py $@
-
-dispatcher-preview dispatcher-resume: ## inspect the next assignment or clear a failed attempt
-	python3 scripts/dispatcher.py $(@:dispatcher-%=%)
 
 ##@ Docker housekeeping
 
@@ -497,12 +475,3 @@ verify-metric-branding: ## validate dashboard PromQL and old/new metric transiti
 
 audit-project-names: ## inventory remaining project-name references without printing file contents
 	python3 scripts/audit-project-names.py
-
-.PHONY: bootstrap bootstrap-check bootstrap-layout bootstrap-restore
-bootstrap bootstrap-check bootstrap-layout bootstrap-restore: ## recover a trusted machine or inspect its configuration
-	python3 scripts/bootstrap.py $(patsubst bootstrap-%,%,$@)
-
-# Run from the Product checkout. Research and prototype generation consume Codex usage.
-.PHONY: product-research product-compare product-prototype product-serve product-handoff product-refine
-product-research product-compare product-prototype product-serve product-handoff product-refine:
-	python3 scripts/product_lab.py $(@:product-%=%) "$${CASE:-watchlist}"

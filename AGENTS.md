@@ -119,21 +119,20 @@ Infrastructure:
 
 ## Agent workspaces
 
-- See `docs/agents/workspaces.md` for Orca, Chrome, CLI tools and the verification lifecycle.
-- In a new worktree run `make workspace-setup` once (automatic with the Orca setup hook).
+- See `docs/agents/workspaces.md` for local runtimes, Chrome, CLI tools and the verification lifecycle.
+- In a new worktree run `make workspace-setup` once (automatic with the setup hook in `orca.yaml`).
   Read `make dev-status` for the ports. Use `make dev-preview` for fixture search.
 - A failing architecture rule means the code is in the wrong place. Move the code. Change the rule,
   a baseline or an exception list only when the user approved that decision, and say so in the summary.
 - Use `make check-fast` while editing and `make check-changed` before handoff.
-  On numbered ticket branches commit locally and run `make verify-ticket` as the final gate.
-  Use `make isolated-up` and `make isolated-backend` for real ticket data. For browser
-  journeys record the Chrome walkthrough with `make record-acceptance` before verification.
+  Run `make verify-change` as the final gate for a committed change that is ready for review.
+  Use `make isolated-up` and `make isolated-backend` for real data. For frontend changes set
+  `JOURNEY` and record the Chrome walkthrough with `make record-acceptance` before verification.
   Set `BASE` to the parent branch for stacked work. Run the appropriate broader checks below.
-- Use `make board` for status and overlapping paths. For a requested independent review
-  on committed changes use `make review-feature BASE=<target>` and triage the report.
-- Keep one ticket per branch. In Orca set the current workspace to in-progress when starting,
-  in-review after validation or when a decision is needed, and completed only after merge.
-  Record the feature and any blocker in the workspace comment. Only update your own workspace.
+- For a requested independent review on committed changes use
+  `make review-feature BASE=<target>` and triage the report.
+- Keep one ticket per branch. Personal tooling for queues, timers and agent sessions stays
+  outside this repository.
 
 ## Core Commands
 
@@ -178,7 +177,7 @@ cd frontend && yarn run updateOpenApiSpec && yarn run build:moviesGen
 
 ## Skill Selection
 
-- Plan features in the Product workspace with `popcorn-product` and `docs/product/README.md`.
+- Plan features with `popcorn-product` and `docs/product/README.md`.
 
 - Use task-specific skills when they add relevant guidance. For existing frontend work, use
   `popcorn-frontend-design` and preserve `docs/design.md` and the existing theme.

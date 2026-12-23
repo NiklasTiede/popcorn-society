@@ -1,20 +1,18 @@
-"""Verify a clean, committed ticket against its original dispatcher reservation."""
+"""Verify a clean, committed change and record evidence bound to its revision."""
 
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 
-import dispatcher
 import isolated
-import ticket_review
 import workspace as ws
-from ticket_queue import BRANCH
 
-REPORT = ws.STATE / "ticket.json"
+REPORT = ws.STATE / "verification.json"
 ACCEPTANCE = ws.STATE / "acceptance.json"
 
 
@@ -29,40 +27,13 @@ def snapshot():
     if subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all"]
     ):
-        raise SystemExit(
-            "Commit the intended ticket changes and inspect untracked files first"
-        )
-    return dict(head=ws.revision("HEAD"), base=ws.revision("origin/master"))
+        raise SystemExit("Commit the intended changes and inspect untracked files first")
+    return dict(head=ws.revision("HEAD"), base=ws.revision(ws.default_base()))
 
 
-def reservation():
-    branch = subprocess.check_output(["git", "symbolic-ref", "HEAD"], text=True).strip()
-    match = BRANCH.fullmatch(branch)
-    if not match:
-        raise SystemExit("Expected a numbered ticket branch")
-    number = int(match[2])
-    path = dispatcher.STATE / f"{number}.json"
-    if path.exists():
-        claim = json.loads(path.read_text())
-        current = ws.orca("worktree", "current")["worktree"]
-        if current["id"] != claim["id"] or current.get("linkedIssue") != number:
-            raise SystemExit("Workspace does not own this ticket")
-        return number, claim["paths"], claim.get("journey", "")
-    # Manual tickets have no dispatcher reservation.
-    issue = json.loads(
-        subprocess.check_output(["gh", "issue", "view", str(number), "--json", "body"])
-    )
-    return number, dispatcher.scope(issue), dispatcher.journey(issue)
-
-
-def plan(files, paths, journey):
-    if not files or not paths:
-        raise SystemExit("No changes or missing ticket scope")
-    outside = [
-        f for f in files if not any(f == p or f.startswith(p + "/") for p in paths)
-    ]
-    if outside:
-        raise SystemExit("Outside ticket scope: " + ", ".join(outside))
+def plan(files, journey, base):
+    if not files:
+        raise SystemExit("No changes relative to " + base)
     ui = any(f.startswith("frontend/") and not f.endswith(".md") for f in files)
     api = any(
         f.startswith("frontend/src/client/")
@@ -70,16 +41,14 @@ def plan(files, paths, journey):
         for f in files
     )
     if ui and not journey:
-        raise SystemExit(
-            "Select an affected Browser journey in the ticket or set JOURNEY"
-        )
+        raise SystemExit("Set JOURNEY to the affected frontend/e2e spec")
     if journey and (
         not re.fullmatch("[a-z0-9-]+", journey)
         or not Path("frontend/e2e", journey + ".spec.ts").is_file()
     ):
         raise SystemExit("Unknown browser journey")
     checks = [
-        ("diff", ["git", "diff", "--check", "origin/master...HEAD"]),
+        ("diff", ["git", "diff", "--check", base + "...HEAD"]),
         ("changed", ["make", "check-changed"]),
     ]
     if any(f.startswith("src/") or f.endswith(".gradle") for f in files):
@@ -114,6 +83,19 @@ def browser_evidence(root):
     return files
 
 
+def walkthrough(head, journey):
+    if not ACCEPTANCE.is_file():
+        raise SystemExit("Record the Chrome walkthrough with make record-acceptance")
+    note = json.loads(ACCEPTANCE.read_text())
+    if (
+        note.get("head") != head
+        or note.get("journey") != journey
+        or not note.get("observation", "").strip()
+    ):
+        raise SystemExit("Chrome walkthrough missing or stale")
+    return note
+
+
 def verify():
     report = {
         "result": "running",
@@ -124,12 +106,12 @@ def verify():
     stage = "scope"
     try:
         version = snapshot()
-        number, paths, journey = reservation()
-        journey = journey or os.environ.get("JOURNEY", "")
-        files = sorted(ws.changed(version["base"]))
-        report.update(**version, issue=number, files=files, journey=journey)
-        checks = plan(files, paths, journey)
-        os.environ["BASE"] = version["base"]
+        base = version["base"]
+        journey = os.environ.get("JOURNEY", "")
+        files = sorted(ws.changed(base))
+        report.update(**version, files=files, journey=journey)
+        checks = plan(files, journey, base)
+        os.environ["BASE"] = base
         for stage, cmd in checks:
             report["checks"][stage] = "running"
             write(REPORT, report)
@@ -150,32 +132,7 @@ def verify():
             report["checks"][stage] = "passed"
         if journey:
             stage = "exploratory"
-            if not ACCEPTANCE.is_file():
-                raise SystemExit(
-                    "Record the Chrome walkthrough with make record-acceptance"
-                )
-            note = json.loads(ACCEPTANCE.read_text())
-            if (
-                note.get("head") != version["head"]
-                or note.get("journey") != journey
-                or not note.get("observation", "").strip()
-            ):
-                raise SystemExit("Chrome walkthrough missing or stale")
-            report["exploratory"] = note
-        claim = dispatcher.STATE / f"{number}.json"
-        if claim.exists():
-            stage = "ai-review"
-            report["checks"][stage] = "running"
-            write(REPORT, report)
-            criteria = json.loads(claim.read_text()).get("criteria")
-            if not criteria:
-                raise SystemExit(
-                    "No reserved acceptance criteria. Request manual review."
-                )
-            report["review"] = ticket_review.review(
-                ws.STATE, version, number, criteria, snapshot, write
-            )
-            report["checks"][stage] = "passed"
+            report["exploratory"] = walkthrough(version["head"], journey)
         stage = "revision"
         if snapshot() != version:
             raise SystemExit("Commit or base changed during verification")
@@ -192,10 +149,9 @@ def verify():
 
 def record():
     version = snapshot()
-    _, _, journey = reservation()
-    journey = journey or os.environ.get("JOURNEY", "")
+    journey = os.environ.get("JOURNEY", "")
     if not journey:
-        raise SystemExit("Choose a browser journey")
+        raise SystemExit("Set JOURNEY to the affected frontend/e2e spec")
     note = input(
         "Chrome walkthrough, observed outcome and edge case (no secrets): "
     ).strip()
@@ -205,8 +161,6 @@ def record():
 
 
 if __name__ == "__main__":
-    import sys
-
     if sys.argv[1:] == ["record"]:
         record()
     else:
